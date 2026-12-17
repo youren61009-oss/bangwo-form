@@ -218,3 +218,8 @@ alter table public.surveys
 -- ========== 第六版：份數額度（已套用為 migration「response_quota」）==========
 -- surveys 新增 quota（預設 10）、notice_seen_quota；收滿額度就不出現在 get_feed2、也不能再兌換完成碼
 -- add_quota(p_survey_id, p_points 1–10)：每 1 點 +10 份額度；dismiss_quota_notice() 記錄發布者選了「先不用」
+
+-- ========== 第七版：像素鳥語與寵物小紫（migration「bird_codes」「pet_xiaozi」）==========
+-- code_redemptions 記錄每人用過的鳥語；redeem_bird_code(p_code) 回傳 {ok, effect, points} 或 {ok:false, reason:'unknown'|'used'}
+-- 鳥語清單只寫在這個函式裡，網頁原始碼看不到。DANCE 可重複，其餘每人一次
+-- profiles 新增 diamond_unlocked（鑽石自訂稱號）、has_pet（寵物小紫）

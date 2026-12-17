@@ -198,6 +198,26 @@ nav button:not(.on) span{display:none}
 .stepper button{width:48px;height:48px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);font-size:24px;cursor:pointer}
 .stepper b{font-family:var(--round);font-weight:400;font-size:38px;min-width:64px;text-align:center}
 .qinfo{text-align:center;color:var(--muted);font-size:14px;margin:0 0 6px}
+.ttl.diamond{background:linear-gradient(135deg,#e0f7ff,#b3e5fc 40%,#e1bee7 70%,#bbdefb);color:#0d3c61;box-shadow:inset 0 0 0 1px #81d4fa,0 0 10px rgba(129,212,250,.7)}
+.who .ttl.diamond{background:linear-gradient(135deg,#e0f7ff,#b3e5fc 40%,#e1bee7 70%,#bbdefb);color:#0d3c61}
+.code-in{text-transform:uppercase;letter-spacing:4px;text-align:center;font-size:20px;font-family:var(--round)}
+.code-in.bad{border-color:#e53935!important;background:light-dark(#ffebee,#3b1518);animation:shake .35s}
+.code-err{color:#e53935;font-weight:700;text-align:center;margin:8px 0 0;min-height:1.5em}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+#fx{position:fixed;inset:0;z-index:90;pointer-events:none;overflow:hidden}
+#fx svg{position:absolute;width:150px;height:86px;left:0;top:0}
+#fx .note{position:absolute;font-size:28px;color:#ffca28;font-weight:900;text-shadow:0 2px 0 #311b92}
+.pet{position:fixed;left:0;top:0;z-index:7;width:64px;height:37px;padding:0;border:0;background:none;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.pet-in{width:100%;height:100%;transform-origin:50% 90%}
+.pet svg{width:100%;height:100%;display:block;animation:petbob 1.6s ease-in-out infinite;transform-origin:70% 80%}
+.pet svg .down{display:none}
+@keyframes petbob{0%,100%{transform:rotate(0) translateY(0)}25%{transform:rotate(-7deg) translateY(-1px)}75%{transform:rotate(7deg) translateY(-1px)}}
+.pet.charge svg{animation:petcharge .12s linear infinite}
+@keyframes petcharge{0%,100%{transform:translateX(-1.5px) scaleY(.82) scaleX(1.12)}50%{transform:translateX(1.5px) scaleY(.82) scaleX(1.12)}}
+.pet.drag{cursor:grabbing}.pet.drag svg{animation:none;transform:rotate(-8deg) translateY(-4px)}
+.pet.fly svg{animation:none}.pet.fly svg .up{animation:flapA .16s steps(1) infinite}.pet.fly svg .down{display:block;animation:flapB .16s steps(1) infinite}
+.pet:focus-visible{outline:3px solid #b39ddb;outline-offset:4px;border-radius:8px}
+@media (prefers-reduced-motion:reduce){.pet svg{animation:none}}
 .toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:var(--bg);
   padding:11px 18px;border-radius:99px;font-size:14px;transition:.25s;z-index:40;max-width:90vw;text-align:center;pointer-events:none}
 .toast.show{opacity:1;transform:translateX(-50%)}
@@ -384,6 +404,7 @@ function pix(rows, dy){ let o=""; rows.forEach((r,y)=>[...r].forEach((c,x)=>{ if
         </form>
       </div>
       <button class="btn ghost full" id="logoutBtn">登出</button>
+      <button class="btn ghost full" id="codeOpen" style="margin-top:10px">像素鳥語</button>
     </div>
   </section>
 </main>
@@ -436,6 +457,20 @@ function pix(rows, dy){ let o=""; rows.forEach((r,y)=>[...r].forEach((c,x)=>{ if
     <p id="mailSub">點一下小紫，打開你的信</p>
   </div>
 </div>
+
+<div id="codeBg" class="sheet-bg" role="dialog" aria-modal="true" aria-labelledby="codeTitle">
+  <div class="sheet">
+    <h2 id="codeTitle">像素鳥語</h2>
+    <p>知道小紫的暗號嗎？輸入看看會發生什麼事</p>
+    <form id="codeForm2">
+      <input id="f-bird" class="code-in" maxlength="20" autocomplete="off" autocapitalize="characters" required placeholder="輸入鳥語" aria-label="鳥語">
+      <p class="code-err" id="codeErr" aria-live="polite"></p>
+      <button class="btn full" type="submit">傳話</button>
+    </form>
+    <button class="btn ghost full" id="codeClose" style="margin-top:10px">關閉</button>
+  </div>
+</div>
+<div id="fx" aria-hidden="true"></div>
 
 <div id="quotaBg" class="sheet-bg" role="dialog" aria-modal="true" aria-labelledby="qTitle">
   <div class="sheet">
@@ -505,8 +540,9 @@ const TITLES = [
   { key:"t200", need:200, name:"我是你奶奶", hidden:true },
   { key:"silver", need:500, name:"自訂銀色稱號", custom:true },
   { key:"gold",   need:999, name:"自訂金色稱號", custom:true },
+  { key:"diamond", need:Infinity, name:"自訂鑽石稱號", custom:true, secret:true },
 ];
-const titleTier = k => (k==="silver"||k==="gold") ? k : "normal";
+const titleTier = k => (k==="silver"||k==="gold"||k==="diamond") ? k : "normal";
 const titleText = p => { const t = TITLES.find(x=>x.key===p?.title_key); return !t ? null : t.custom ? p.custom_title : t.name; };
 function titleChip(text, tier){ const c = el("span","ttl " + (tier||"normal"), text); return c; }
 const LEVELS = ["高中","大學","其他"];
@@ -536,6 +572,7 @@ if (!DEMO) {
     submit(id, code){ return rpc("submit_completion",{ p_survey_id:id, p_code:code }); },
     setActive(id, on){ return rpc("set_survey_active",{ p_survey_id:id, p_active:on }); },
     boost(id){ return rpc("boost_survey",{ p_survey_id:id }); },
+    redeem(code){ return rpc("redeem_bird_code",{ p_code:code }); },
     addQuota(id, n){ return rpc("add_quota",{ p_survey_id:id, p_points:n }); },
     dismissQuota(id){ return rpc("dismiss_quota_notice",{ p_survey_id:id }); },
     saveProfile(name, school, age, gender){ return rpc("update_profile",{ p_name:name, p_school:school, p_age:age, p_gender:gender }); },
@@ -591,6 +628,16 @@ if (!DEMO) {
       db.users.me.points += s.minutes; s.responses_count++; db.done.push(id); save(db); return s.minutes;
     },
     async setActive(id, on){ db.surveys.find(x=>x.id===id).is_active = on; save(db); },
+    async redeem(code){
+      const c = code.trim().toUpperCase(), me = db.users.me, used = db.used || (db.used = []);
+      const T = (window.BANGWO_DEMO_CODES || {})[c];  // 正式版的鳥語只放在伺服器，這裡只給試玩版用
+      if (!T) return { ok:false, reason:"unknown" };
+      if (!T[2]) { if (used.includes(c)) return { ok:false, reason:"used" }; used.push(c); }
+      if (T[0]==="vip999") me.points = 0; else me.points += T[1];
+      if (T[0]==="amemiya") me.diamond_unlocked = true;
+      if (T[0]==="pet") me.has_pet = true;
+      save(db); return { ok:true, effect:T[0], points:me.points };
+    },
     async addQuota(id, n){
       if (!(n>=1 && n<=10)) throw new Error("一次可以加 1 到 10 點");
       if (db.users.me.points < n) throw new Error(`點數不夠，你目前只有 ${db.users.me.points} 點`);
@@ -605,7 +652,8 @@ if (!DEMO) {
     },
     async setTitle(key, custom){
       const t = TITLES.find(x=>x.key===key);
-      if (key && db.done.length < t.need) throw new Error(`還沒解鎖，要幫別人填滿 ${t.need} 份`);
+      if (key==="diamond" && !db.users.me.diamond_unlocked) throw new Error("還沒解鎖鑽石稱號");
+      if (key && key!=="diamond" && db.done.length < t.need) throw new Error(`還沒解鎖，要幫別人填滿 ${t.need} 份`);
       if (t && t.custom) { const c=(custom||"").trim(); if (!c || c.length>10) throw new Error("自訂稱號要 1 到 10 個字"); db.users.me.custom_title = c; }
       db.users.me.title_key = key; save(db);
     },
@@ -636,6 +684,7 @@ async function refreshMe(){
   prof = null;
   if (me) { try { prof = await api.profile(me.id); } catch {} }
   $("#ptsBadge").classList.toggle("hide", !prof);
+  if (prof && prof.has_pet) Pet.show(); else Pet.hide();
   if (prof) $("#ptsBadge span").textContent = prof.points;
 }
 
@@ -844,6 +893,139 @@ async function renderMe(){
   }));
 }
 
+// ======== 像素鳥語 ========
+const birdSVG = () => pix(BODY,2) + `<g class="up">${pix(WING_UP,1)}</g><g class="down">${pix(WING_DN,2)}</g>`;
+const REDUCE = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function spawnBird(){ const b = document.createElementNS("http://www.w3.org/2000/svg","svg"); b.setAttribute("viewBox","0 0 21 12"); b.setAttribute("shape-rendering","crispEdges"); b.innerHTML = birdSVG(); $("#fx").append(b); return b; }
+function flyAcross(y, delay=0, dur=2200, scale=1){
+  const b = spawnBird(), W = innerWidth;
+  const a = b.animate([
+    { transform:`translate(-180px,${y}px) scale(${scale}) rotate(-6deg)` },
+    { transform:`translate(${W*.25}px,${y-40}px) scale(${scale}) rotate(6deg)` },
+    { transform:`translate(${W*.55}px,${y+10}px) scale(${scale}) rotate(-6deg)` },
+    { transform:`translate(${W+40}px,${y-30}px) scale(${scale}) rotate(6deg)` }],
+    { duration:dur, delay, easing:"linear", fill:"both" });
+  a.onfinish = () => b.remove();
+}
+function dance(){
+  const b = spawnBird(), cx = innerWidth/2 - 95, cy = innerHeight/2 - 140;
+  b.style.width = "190px"; b.style.height = "110px";
+  const a = b.animate([
+    { transform:`translate(${cx}px,${cy}px) rotate(0)` },
+    { transform:`translate(${cx-30}px,${cy-30}px) rotate(-15deg)` },
+    { transform:`translate(${cx}px,${cy}px) scaleX(-1)` },
+    { transform:`translate(${cx+30}px,${cy-30}px) scaleX(-1) rotate(15deg)` },
+    { transform:`translate(${cx}px,${cy}px) rotate(0)` }],
+    { duration:900, iterations:12, easing:"ease-in-out" });
+  const notes = setInterval(() => {
+    const n = el("span","note", ["♪","♫","♬"][Math.floor(Math.random()*3)]);
+    n.style.left = (cx + 40 + Math.random()*120) + "px"; n.style.top = cy + "px"; $("#fx").append(n);
+    n.animate([{ transform:"translate(0,0)", opacity:1 },{ transform:`translate(${(Math.random()-.5)*80}px,-140px)`, opacity:0 }], { duration:1400, easing:"ease-out" }).onfinish = () => n.remove();
+  }, 350);
+  setTimeout(() => { clearInterval(notes); a.cancel(); b.remove(); }, 10000);
+}
+function flood(){ for (let i=0;i<28;i++) flyAcross(Math.random()*(innerHeight-120), Math.random()*700, 900 + Math.random()*400, .6 + Math.random()*.8); }
+const FX = {
+  dance:   { run: dance,                                 msg: "小紫跳起來了！" },
+  amemiya: { run: () => flyAcross(innerHeight*.3),       msg: "+1000 點！解鎖鑽石自訂稱號，去稱號天梯換上吧" },
+  vip777:  { run: () => flyAcross(innerHeight*.35),      msg: "小紫飛過去了，+10 點" },
+  vip888:  { run: () => { flyAcross(innerHeight*.25); flyAcross(innerHeight*.45, 350); }, msg: "兩隻小紫飛過去了，+20 點" },
+  vip999:  { run: flood,                                 msg: "哈哈被洗板了，點數歸零" },
+  pet:     { run: () => Pet.arrive(),                    msg: "小紫變成你的寵物了！點牠、長按牠、拖牠看看" },
+};
+$("#codeOpen").onclick = () => { $("#f-bird").value = ""; $("#f-bird").classList.remove("bad"); $("#codeErr").textContent = ""; $("#codeBg").classList.add("show"); setTimeout(()=>$("#f-bird").focus(), 300); };
+$("#codeClose").onclick = () => $("#codeBg").classList.remove("show");
+$("#f-bird").addEventListener("input", e => { const p = e.target.selectionStart; e.target.value = e.target.value.toUpperCase(); e.target.setSelectionRange(p,p); e.target.classList.remove("bad"); $("#codeErr").textContent = ""; });
+$("#codeForm2").onsubmit = async ev => {
+  ev.preventDefault();
+  const btn = ev.target.querySelector("button"); btn.disabled = true;
+  try {
+    const r = await api.redeem($("#f-bird").value);
+    if (!r.ok) {
+      const i = $("#f-bird"); i.classList.remove("bad"); void i.offsetWidth; i.classList.add("bad");
+      $("#codeErr").textContent = r.reason === "used" ? "這句鳥語你已經用過了" : "查無鳥語";
+    } else {
+      $("#codeBg").classList.remove("show");
+      await refreshMe(); go("me");
+      const f = FX[r.effect];
+      if (f) { if (!REDUCE) setTimeout(f.run, 250); else if (r.effect === "pet") Pet.show(); toast(f.msg); }
+    }
+  } catch (e) { toast(errMsg(e)); }
+  btn.disabled = false;
+};
+
+// ======== 寵物小紫 ========
+// 點一下：跳一下　原地長按：蓄力，放開飛出去（按越久飛越快越遠）　按住拖：搬到別的地方
+const Pet = (() => {
+  let node = null, x = 0, y = 0, face = 1, busy = false;
+  const W = 64, H = 37, KEY = "bw-pet-pos";
+  const floorY = () => innerHeight - H - 96;
+  const clamp = () => { x = Math.max(4, Math.min(innerWidth - W - 4, x)); y = Math.max(4, Math.min(floorY(), y)); };
+  const place = () => { node.style.transform = `translate(${x}px,${y}px)`; node.firstChild.style.transform = `scaleX(${face})`; };
+  const savePos = () => { try { localStorage.setItem(KEY, JSON.stringify({ x: x / innerWidth, y: y / innerHeight })); } catch {} };
+  function mount(){
+    if (node) return;
+    node = el("button","pet"); node.type = "button"; node.setAttribute("aria-label","寵物小紫：點一下跳，長按蓄力飛，按住拖曳可以搬家");
+    const inner = el("div","pet-in");
+    const svg = document.createElementNS("http://www.w3.org/2000/svg","svg");
+    svg.setAttribute("viewBox","0 0 21 12"); svg.setAttribute("shape-rendering","crispEdges"); svg.innerHTML = birdSVG();
+    inner.append(svg); node.append(inner); document.body.append(node);
+    x = innerWidth - W - 18; y = floorY();
+    try { const p = JSON.parse(localStorage.getItem(KEY)); if (p) { x = p.x * innerWidth; y = p.y * innerHeight; } } catch {}
+    clamp(); place();
+    let downAt = 0, sx = 0, sy = 0, ox = 0, oy = 0, mode = null, holdTimer = null;
+    node.addEventListener("pointerdown", e => {
+      if (busy) return;
+      node.setPointerCapture(e.pointerId); downAt = performance.now(); sx = e.clientX; sy = e.clientY; ox = x; oy = y; mode = "tap";
+      holdTimer = setTimeout(() => { if (mode === "tap") { mode = "charge"; node.classList.add("charge"); } }, 220);
+    });
+    node.addEventListener("pointermove", e => {
+      if (!mode) return;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (mode !== "drag" && Math.hypot(dx, dy) > 10) { mode = "drag"; clearTimeout(holdTimer); node.classList.remove("charge"); node.classList.add("drag"); }
+      if (mode === "drag") { if (dx) face = dx < 0 ? -1 : 1; x = ox + dx; y = oy + dy; clamp(); place(); }
+    });
+    const up = () => {
+      if (!mode) return; clearTimeout(holdTimer);
+      const held = (performance.now() - downAt) / 1000, m = mode; mode = null;
+      node.classList.remove("charge","drag");
+      if (m === "tap") hop();
+      else if (m === "charge") launch(Math.min(1.6, held));
+      else savePos();
+    };
+    node.addEventListener("pointerup", up); node.addEventListener("pointercancel", up);
+    node.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); hop(); } });
+    addEventListener("resize", () => { if (node) { clamp(); place(); } });
+  }
+  function hop(){
+    if (busy) return; busy = true;
+    node.firstChild.animate([{ transform:`scaleX(${face}) translateY(0)` },{ transform:`scaleX(${face}) translateY(-22px) rotate(-10deg)` },{ transform:`scaleX(${face}) translateY(0)` }],
+      { duration: 420, easing: "ease-out" }).onfinish = () => { busy = false; };
+  }
+  function launch(power, vx0, vy0){
+    busy = true;
+    const dir = x > innerWidth / 2 ? -1 : 1; face = dir;
+    let vx = vx0 ?? dir * (180 + power * 520), vy = vy0 ?? -(320 + power * 620), last = performance.now();
+    node.classList.add("fly");
+    (function step(now){
+      const dt = Math.min(.033, (now - last) / 1000); last = now;
+      vy += 1500 * dt; x += vx * dt; y += vy * dt;
+      if (x < 4) { x = 4; vx = Math.abs(vx) * .7; face = 1; }
+      if (x > innerWidth - W - 4) { x = innerWidth - W - 4; vx = -Math.abs(vx) * .7; face = -1; }
+      if (y < 4) { y = 4; vy = Math.abs(vy) * .5; }
+      const tilt = Math.max(-35, Math.min(35, vy / 18)) * face;
+      node.style.transform = `translate(${x}px,${y}px)`; node.firstChild.style.transform = `scaleX(${face}) rotate(${tilt}deg)`;
+      if (y >= floorY() && vy > 0) { y = floorY(); node.classList.remove("fly"); place(); savePos(); busy = false; hop(); return; }
+      requestAnimationFrame(step);
+    })(last);
+  }
+  return {
+    show(){ mount(); node.classList.remove("hide"); },
+    hide(){ if (node) node.classList.add("hide"); },
+    arrive(){ mount(); x = innerWidth - 20; y = floorY() - 260; face = -1; node.classList.remove("hide"); place(); launch(0, -70, -120); },
+  };
+})();
+
 // ======== 份數額度通知 ========
 let qList = [], qCur = null, qN = 1;
 async function checkQuota(){
@@ -891,18 +1073,19 @@ function openQuota(s){ qList = []; qCur = null; qList.push(s); nextQuota(); }
 
 // ======== 稱號天梯 ========
 function drawLadder(){
-  const n = myDone, next = TITLES.filter(t=>!t.hidden).find(t => n < t.need);
+  const n = myDone, next = TITLES.filter(t=>!t.hidden && !t.secret).find(t => n < t.need);
   $("#ttlProg").replaceChildren(...(next
     ? [el("span",null,"已經幫別人填了 "), el("b",null,String(n)), el("span",null,` 份，再填 ${next.need - n} 份解鎖「${next.custom ? next.name : next.name}」`)]
     : [el("span",null,"已經幫別人填了 "), el("b",null,String(n)), el("span",null," 份，所有稱號都解鎖了")]));
-  const rows = TITLES.filter(t => !t.hidden || n >= t.need).map(t => {
-    const open = n >= t.need, using = prof.title_key === t.key;
+  const rows = TITLES.filter(t => t.secret ? prof.diamond_unlocked : (!t.hidden || n >= t.need)).map(t => {
+    const open = t.secret ? !!prof.diamond_unlocked : n >= t.need, using = prof.title_key === t.key;
     const r = el("div","rung" + (open ? "" : " lock"));
-    const num = el("div","n",String(t.need)); num.append(el("small",null,"份"));
+    const num = el("div","n", t.secret ? "鑽" : String(t.need)); num.append(el("small",null, t.secret ? "鳥語" : "份"));
     const mid = el("div","mid");
     const label = t.custom ? (using && prof.custom_title ? prof.custom_title : t.name) : t.name;
     mid.append(titleChip(open ? label : (t.hidden ? "???" : label), t.custom ? t.key : "normal"));
     if (t.hidden) mid.append(el("div","note","隱藏稱號"));
+    if (t.secret) mid.append(el("div","note","像素鳥語限定"));
     let inp = null;
     if (t.custom && open) { inp = el("input"); inp.maxLength = 10; inp.placeholder = "輸入你的稱號（10 字內）"; inp.value = using ? (prof.custom_title||"") : ""; mid.append(inp); }
     const b = el("button", using ? "on" : "", using ? "使用中" : open ? "使用" : "未解鎖"); b.type = "button";
