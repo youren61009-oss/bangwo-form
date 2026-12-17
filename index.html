@@ -234,6 +234,11 @@ table.rk{width:100%;border-collapse:collapse;font-size:15px}
 .rk .m1{background:#f5b400}.rk .m2{background:#9aa5b1}.rk .m3{background:#c47a3a}
 .rk .empty-row td{text-align:center;color:var(--muted);padding:26px 6px;font-family:var(--body);font-size:14px}
 .legal{text-align:center;font-size:13px;color:var(--muted);margin:14px 0 0}.legal a{color:var(--pink);font-weight:700;display:inline-block;padding:6px 2px}
+.cost-box{background:var(--card);border-radius:18px;padding:14px 16px;margin:10px 0 0;box-shadow:0 8px 24px -16px rgba(80,40,150,.35)}
+.cost-box p{margin:0;line-height:1.7}
+.cost-1{font-weight:700;color:light-dark(#5e35b1,#c5b3ec);font-size:17px}
+.cost-2{color:var(--ink);font-size:15px}
+.cost-3{color:var(--muted);font-size:15px}.cost-3 a{color:light-dark(#5e35b1,#c5b3ec);font-weight:700}
 .promo{display:inline-block;background:#ffca28;color:#311b92;font-weight:700;font-size:12.5px;padding:2px 9px;border-radius:99px;margin-right:6px;vertical-align:1px}
 .toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:var(--bg);
   padding:11px 18px;border-radius:99px;font-size:14px;transition:.25s;z-index:40;max-width:90vw;text-align:center;pointer-events:none}
@@ -320,8 +325,11 @@ function pix(rows, dy){ let o=""; rows.forEach((r,y)=>[...r].forEach((c,x)=>{ if
 
   <section id="tab-post" class="hide">
     <h1 class="title">丟出你的問卷</h1>
-    <p class="lead"><span class="promo">新開張限定</span>上架一份問卷只要 <s>15</s> 10 點，先幫你收 10 份；之後每 1 點可以再收 10 份。點數不夠？去滑別人的問卷，預估幾分鐘就拿幾點。</p>
-    <p id="postCost" class="lead" style="font-weight:700;color:var(--pink)"></p>
+    <div class="cost-box">
+      <p class="cost-1">早鳥限定！10點即可上架問卷。</p>
+      <p class="cost-2" id="postCost"></p>
+      <p class="cost-3" id="postShort">點數不夠？<a href="#" id="postEarn">去填別人的問卷吧！</a></p>
+    </div>
     <div class="panel">
       <form id="postForm">
         <label style="margin-top:0" for="f-title">問卷標題</label>
@@ -383,7 +391,7 @@ function pix(rows, dy){ let o=""; rows.forEach((r,y)=>[...r].forEach((c,x)=>{ if
   <section id="tab-me" class="hide">
     <div id="meOut">
       <h1 class="title">找到願意填你問卷的人</h1>
-      <p class="lead">登入就免費送 10 點，新開張限定，馬上就能上架一份問卷。</p>
+      <p class="lead">登入就免費送 10 點，早鳥限定，馬上就能上架一份問卷。</p>
       <div class="panel">
         <button class="btn full" id="googleBtn">用 Google 帳號登入</button>
         <div class="or">或用 Email</div>
@@ -398,7 +406,7 @@ function pix(rows, dy){ let o=""; rows.forEach((r,y)=>[...r].forEach((c,x)=>{ if
         <ol class="steps">
           <li>往右滑，打開別人的表單，填完最後一頁會看到完成碼</li>
           <li>回來輸入完成碼，配對成功，預估幾分鐘就拿幾點</li>
-          <li>新開張限定：只要 10 點就能上架你的問卷，登入送的點數馬上就能用</li>
+          <li>早鳥限定：只要 10 點就能上架你的問卷，登入送的點數馬上就能用</li>
           <li>想要更多人填？花 30 點加速曝光，24 小時排在最前面</li>
         </ol>
       </div>
@@ -729,7 +737,7 @@ function go(t){
   if (t === "feed") loadFeed();
   if (t === "me") renderMe();
   if (t === "rank") loadBoard();
-  if (t === "post") { const p = prof ? prof.points : 0; $("#postCost").textContent = p >= COST_POST ? `你目前有 ${p} 點，上架後剩 ${p - COST_POST} 點` : `你目前有 ${p} 點，還差 ${COST_POST - p} 點才能上架`; $("#postBtn").disabled = p < COST_POST; }
+  if (t === "post") { const p = prof ? prof.points : 0, short = p < COST_POST; $("#postCost").textContent = short ? `目前有 ${p} 點，還差 ${COST_POST - p} 點才能上架。` : `目前有 ${p} 點，上架後剩 ${p - COST_POST} 點。`; $("#postShort").classList.toggle("hide", !short); $("#postBtn").disabled = short; }
   scrollTo(0,0);
 }
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => go(b.dataset.tab));
@@ -988,6 +996,7 @@ const FX = {
   vip999:  { run: flood,                                 msg: "哈哈被洗板了，點數歸零" },
   pet:     { run: () => Pet.arrive(),                    msg: "小紫變成你的寵物了！點牠、長按牠、拖牠看看" },
 };
+$("#postEarn").onclick = e => { e.preventDefault(); go("feed"); };
 $("#codeOpen").onclick = () => { $("#f-bird").value = ""; $("#f-bird").classList.remove("bad"); $("#codeErr").textContent = ""; $("#codeBg").classList.add("show"); setTimeout(()=>$("#f-bird").focus(), 300); };
 $("#codeClose").onclick = () => $("#codeBg").classList.remove("show");
 $("#f-bird").addEventListener("input", e => { const p = e.target.selectionStart; e.target.value = e.target.value.toUpperCase(); e.target.setSelectionRange(p,p); e.target.classList.remove("bad"); $("#codeErr").textContent = ""; });
