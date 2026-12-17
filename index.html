@@ -362,6 +362,17 @@ function pix(rows, dy){ let o=""; rows.forEach((r,y)=>[...r].forEach((c,x)=>{ if
           <input id="p-name" name="name" maxlength="20" required>
           <label for="p-school">學校 <span class="note">（選填，會顯示在你的問卷上）</span></label>
           <input id="p-school" name="school" maxlength="30" placeholder="例：中正大學">
+          <div class="two">
+            <div>
+              <label for="p-age">年齡 <span class="note">（選填）</span></label>
+              <input id="p-age" name="age" type="number" inputmode="numeric" min="10" max="99" placeholder="例：20">
+            </div>
+            <div>
+              <label for="p-gender">性別 <span class="note">（選填）</span></label>
+              <select id="p-gender" name="gender"><option value="">不填</option><option>男</option><option>女</option><option>非二元</option><option>其他</option><option>不想說</option></select>
+            </div>
+          </div>
+          <div class="note">年齡和性別只有你自己看得到，不會顯示在問卷卡片上</div>
           <div style="height:14px"></div>
           <button class="btn ghost full" type="submit">儲存</button>
         </form>
@@ -492,7 +503,7 @@ if (!DEMO) {
     submit(id, code){ return rpc("submit_completion",{ p_survey_id:id, p_code:code }); },
     setActive(id, on){ return rpc("set_survey_active",{ p_survey_id:id, p_active:on }); },
     boost(id){ return rpc("boost_survey",{ p_survey_id:id }); },
-    saveProfile(name, school){ return rpc("update_profile",{ p_name:name, p_school:school }); },
+    saveProfile(name, school, age, gender){ return rpc("update_profile",{ p_name:name, p_school:school, p_age:age, p_gender:gender }); },
   };
 } else {
   $("#demoBar").classList.remove("hide");
@@ -554,7 +565,7 @@ if (!DEMO) {
       if (t && t.custom) { const c=(custom||"").trim(); if (!c || c.length>10) throw new Error("自訂稱號要 1 到 10 個字"); db.users.me.custom_title = c; }
       db.users.me.title_key = key; save(db);
     },
-    async saveProfile(n, sc){ db.users.me.display_name = n; db.users.me.school = sc; save(db); },
+    async saveProfile(n, sc, age, g){ if (age != null && (age < 10 || age > 99)) throw new Error("年齡要在 10 到 99 之間"); Object.assign(db.users.me, { display_name:n, school:sc, age, gender:g }); save(db); },
   };
 }
 
@@ -750,7 +761,7 @@ async function renderMe(){
   $("#meAva").textContent = (prof.display_name || "我").slice(0,1);
   $("#meSchool").textContent = prof.school || "還沒填學校";
   $("#sPts").textContent = prof.points;
-  const f = $("#profileForm"); f.name.value = prof.display_name; f.school.value = prof.school || "";
+  const f = $("#profileForm"); f.name.value = prof.display_name; f.school.value = prof.school || ""; f.age.value = prof.age ?? ""; f.gender.value = prof.gender || "";
   const [mine, doneN] = await Promise.all([api.mySurveys(me.id).catch(()=>[]), api.myDoneCount(me.id).catch(()=>0)]);
   $("#sDone").textContent = doneN; myDone = doneN;
   const cur = titleText(prof);
@@ -842,7 +853,8 @@ $("#emailForm").onsubmit = async ev => {
 $("#logoutBtn").onclick = async () => { await api.logout(); };
 $("#profileForm").onsubmit = async ev => {
   ev.preventDefault();
-  try { await api.saveProfile(ev.target.name.value, ev.target.school.value); toast("已儲存"); await refreshMe(); renderMe(); }
+  const ageRaw = ev.target.age.value.trim(), age = ageRaw === "" ? null : parseInt(ageRaw, 10);
+  try { await api.saveProfile(ev.target.name.value, ev.target.school.value, age, ev.target.gender.value); toast("已儲存"); await refreshMe(); renderMe(); }
   catch (e) { toast(errMsg(e)); }
 };
 $("#postForm").onsubmit = async ev => {

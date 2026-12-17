@@ -210,3 +210,7 @@ alter table public.surveys
 -- profiles 新增 title_key、custom_title；新增 title_need()、title_text()、set_title()、get_feed2()
 -- 幫別人填過的份數：1 差我一份／10 小組報告的浮木／30 一整班的救星／50 期末救世主／67 我是奶龍／100 我是你爸爸
 -- 200 我是你奶奶（隱藏）／500 自訂銀色稱號／999 自訂金色稱號；解鎖與否由伺服器依 completions 份數判斷
+
+-- ========== 第五版：個人資料加年齡、性別（已套用為 migration「profile_age_gender」）==========
+-- profiles 新增 age（10–99，選填）、gender（男／女／非二元／其他／不想說，選填）
+-- 新增 update_profile(p_name, p_school, p_age, p_gender)；年齡性別只有本人讀得到，不會出現在 get_feed2
