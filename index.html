@@ -152,6 +152,22 @@ nav button:not(.on) span{display:none}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{border:1.5px solid var(--line);background:var(--bg);border-radius:99px;padding:8px 14px;font-size:14.5px;cursor:pointer;min-height:40px}
 .chip.on{background:var(--grad);border-color:transparent;color:#fff;font-weight:700}
+.bird-bg{position:fixed;inset:0;z-index:35;background:rgba(20,10,40,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;opacity:0;pointer-events:none;transition:opacity .25s}
+.bird-bg.show{opacity:1;pointer-events:auto}
+.bird{width:280px;height:160px;image-rendering:pixelated}
+.bird-bg.show .bird{animation:fly 1.4s cubic-bezier(.25,.8,.35,1) both,bob 1.2s 1.4s ease-in-out infinite}
+.bird .up{animation:flapA .28s steps(1) infinite}.bird .down{animation:flapB .28s steps(1) infinite}
+.bird-bg.landed .bird .up,.bird-bg.landed .bird .down{animation-duration:.7s}
+@keyframes flapA{0%{opacity:1}50%{opacity:0}}
+@keyframes flapB{0%{opacity:0}50%{opacity:1}}
+@keyframes fly{from{transform:translate(-110vw,-30vh) rotate(-8deg)}70%{transform:translate(12px,6px) rotate(4deg)}to{transform:none}}
+@keyframes bob{50%{transform:translateY(-8px)}}
+.bubble{margin-top:14px;background:var(--card);border-radius:22px;padding:20px;max-width:340px;width:100%;text-align:center;opacity:0;transform:scale(.8)}
+.bird-bg.show .bubble{animation:pop .45s 1.3s cubic-bezier(.2,1.6,.4,1) forwards}
+.bubble h2{margin:0 0 6px;font-size:24px}
+.bubble p{margin:0 0 6px;color:var(--muted);font-size:14.5px;word-break:break-all}
+.bubble small{display:block;color:var(--muted);font-size:12.5px;margin:4px 0 14px}
+@media (prefers-reduced-motion:reduce){.bird-bg.show .bubble{opacity:1;transform:none}}
 .toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:var(--bg);
   padding:11px 18px;border-radius:99px;font-size:14px;transition:.25s;z-index:40;max-width:90vw;text-align:center;pointer-events:none}
 .toast.show{opacity:1;transform:translateX(-50%)}
@@ -313,6 +329,15 @@ nav button:not(.on) span{display:none}
   <div class="plus" id="mPlus">+0</div>
   <p id="mText">謝謝你幫忙填問卷</p>
   <button class="btn" id="mClose">繼續滑</button>
+</div>
+<div id="birdBg" class="bird-bg" role="dialog" aria-modal="true" aria-labelledby="birdTitle">
+  <svg id="bird" class="bird" viewBox="0 0 21 12" shape-rendering="crispEdges" aria-hidden="true"></svg>
+  <div class="bubble">
+    <h2 class="r" id="birdTitle">登入信寄出囉！</h2>
+    <p id="birdMail"></p>
+    <small>點信裡的連結就能登入。沒看到的話，找找垃圾郵件</small>
+    <button class="btn full" id="birdOk">好，我去收信</button>
+  </div>
 </div>
 <div id="toast" class="toast"></div>
 
@@ -646,13 +671,41 @@ async function renderMe(){
   }));
 }
 
+// ======== 送信像素鴿（原創） ========
+const PX = { K:"#311b92", B:"#7e57c2", L:"#d1c4e9", E:"#150e22", Y:"#ffca28", W:"#ffffff" };
+const BODY = [
+  "..........KKK.......",
+  ".........KBBBK......",
+  ".........KBEBKYY....",
+  "..K.....KBBBBKYKKKKKK",
+  ".KBK...KBBBBBK.KLWWLK",
+  ".KBBKKKBBBBBBK.KWLLWK",
+  "..KBBBBBBBBBK..KKKKKK",
+  "...KLLLLLLLK.........",
+  "....KKKKKKK.........",
+  ".......Y..Y........."];
+const WING_UP = ["....KK..............","...KLLK.............","...KLLLK............","....KLLLK..........."];
+const WING_DN = ["....................","....................","....KLLLLK..........","....KKLLLLK........."," .....KKKK.........."];
+function pix(rows, dy){ let o=""; rows.forEach((r,y)=>[...r].forEach((c,x)=>{ if (PX[c]) o+=`<rect x="${x}" y="${y+dy}" width="1" height="1" fill="${PX[c]}"/>`; })); return o; }
+$("#bird").innerHTML = pix(BODY,2) + `<g class="up">${pix(WING_UP,1)}</g><g class="down">${pix(WING_DN,2)}</g>`;
+function showBird(addr){
+  $("#birdMail").textContent = `快去 ${addr} 收信`;
+  const bg = $("#birdBg"); bg.classList.remove("landed"); bg.classList.add("show");
+  setTimeout(()=>bg.classList.add("landed"), 1400);
+  setTimeout(()=>$("#birdOk").focus(), 1500);
+}
+$("#birdOk").onclick = () => $("#birdBg").classList.remove("show");
+
 // ======== 表單 ========
 if (!GOOGLE_LOGIN && !DEMO) { $("#googleBtn").classList.add("hide"); document.querySelector("#meOut .or").classList.add("hide"); }
 $("#googleBtn").onclick = async () => { try { await api.google(); } catch (e) { toast(errMsg(e)); } };
 $("#emailForm").onsubmit = async ev => {
   ev.preventDefault();
-  try { await api.email(ev.target.email.value.trim()); if (!DEMO) toast("登入信寄出了，去信箱點連結"); }
-  catch (e) { toast(errMsg(e)); }
+  const addr = ev.target.email.value.trim();
+  const btn = ev.target.querySelector("button"); btn.disabled = true;
+  try { await api.email(addr); showBird(addr); }
+  catch (e) { $("#birdBg").classList.remove("show"); toast(errMsg(e)); }
+  btn.disabled = false;
 };
 $("#logoutBtn").onclick = async () => { await api.logout(); };
 $("#profileForm").onsubmit = async ev => {
