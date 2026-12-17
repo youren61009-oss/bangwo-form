@@ -320,6 +320,7 @@ nav button:not(.on) span{display:none}
 // ======== 設定 ========
 const SUPABASE_URL = "https://havgdqbwjnqxcykwqidw.supabase.co";
 const SUPABASE_KEY = "sb_publishable_E2UUG0K1yXqNExrGnedD7Q_o1zvO4Cy";
+const GOOGLE_LOGIN = false; // Google Cloud 設定好之後改成 true
 const DEMO = new URLSearchParams(location.search).has("demo") || window.BANGWO_DEMO === true;
 
 // ======== 小工具 ========
@@ -638,6 +639,7 @@ async function renderMe(){
 }
 
 // ======== 表單 ========
+if (!GOOGLE_LOGIN && !DEMO) { $("#googleBtn").classList.add("hide"); document.querySelector("#meOut .or").classList.add("hide"); }
 $("#googleBtn").onclick = async () => { try { await api.google(); } catch (e) { toast(errMsg(e)); } };
 $("#emailForm").onsubmit = async ev => {
   ev.preventDefault();
