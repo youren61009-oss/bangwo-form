@@ -168,12 +168,65 @@ nav button:not(.on) span{display:none}
 .bubble p{margin:0 0 6px;color:var(--muted);font-size:14.5px;word-break:break-all}
 .bubble small{display:block;color:var(--muted);font-size:12.5px;margin:4px 0 14px}
 @media (prefers-reduced-motion:reduce){.bird-bg.show .bubble{opacity:1;transform:none}}
+#splash{position:fixed;inset:0;z-index:100;background:#5e35b1;overflow:hidden;transition:opacity .45s}
+#splash.out{opacity:0;pointer-events:none}
+#spText{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#fff;clip-path:inset(0 100% 0 0)}
+#spText .t{font-family:var(--round);font-size:clamp(40px,12vw,64px);line-height:1.1;letter-spacing:3px}
+#spText .s{font-size:clamp(16px,4.6vw,21px);letter-spacing:6px;color:#ede7f6}
+#spBird{position:absolute;top:calc(50% - 150px);left:0;width:190px;height:110px;transform:translateX(-220px)}
+#spBird .up{animation:flapA .24s steps(1) infinite}#spBird .down{animation:flapB .24s steps(1) infinite}
 .toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:var(--bg);
   padding:11px 18px;border-radius:99px;font-size:14px;transition:.25s;z-index:40;max-width:90vw;text-align:center;pointer-events:none}
 .toast.show{opacity:1;transform:translateX(-50%)}
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true">
+  <div id="spText">
+    <svg width="84" height="84" viewBox="0 0 120 120"><rect width="120" height="120" rx="30" fill="#fff"/><rect x="24" y="20" width="58" height="76" rx="9" fill="#ede7f6"/><path d="M34 48l8 8 14-16" fill="none" stroke="#673ab7" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M88 44l12 12-34 34-16 4 4-16z" fill="#ffca28" stroke="#311b92" stroke-width="5" stroke-linejoin="round"/></svg>
+    <div class="t">幫我填表單</div>
+    <div class="s">救救可憐大學生</div>
+  </div>
+  <svg id="spBird" viewBox="0 0 21 12" shape-rendering="crispEdges"></svg>
+</div>
+<script>
+const PX = { K:"#311b92", B:"#7e57c2", L:"#d1c4e9", E:"#150e22", Y:"#ffca28", W:"#ffffff" };
+const BODY = [
+  "..........KKK.......",
+  ".........KBBBK......",
+  ".........KBEBKYY....",
+  "..K.....KBBBBKYKKKKKK",
+  ".KBK...KBBBBBK.KLWWLK",
+  ".KBBKKKBBBBBBK.KWLLWK",
+  "..KBBBBBBBBBK..KKKKKK",
+  "...KLLLLLLLK.........",
+  "....KKKKKKK.........",
+  ".......Y..Y........."];
+const WING_UP = ["....KK..............","...KLLK.............","...KLLLK............","....KLLLK..........."];
+const WING_DN = ["....................","....................","....KLLLLK..........","....KKLLLLK........."," .....KKKK.........."];
+function pix(rows, dy){ let o=""; rows.forEach((r,y)=>[...r].forEach((c,x)=>{ if (PX[c]) o+=`<rect x="${x}" y="${y+dy}" width="1" height="1" fill="${PX[c]}"/>`; })); return o; }
+// 開場動畫：鴿子飛過，飛過的地方露出 logo，停一秒後淡出（同一次瀏覽只播一次）
+(function(){
+  const sp = document.getElementById("splash");
+  let seen = false; try { seen = sessionStorage.getItem("bw-splash") === "1"; sessionStorage.setItem("bw-splash","1"); } catch {}
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const text = document.getElementById("spText"), bird = document.getElementById("spBird");
+  bird.innerHTML = pix(BODY,2) + '<g class="up">' + pix(WING_UP,1) + '</g><g class="down">' + pix(WING_DN,2) + '</g>';
+  const finish = () => { sp.classList.add("out"); setTimeout(() => sp.remove(), 500); };
+  if (seen) { sp.remove(); return; }
+  if (reduce) { text.style.clipPath = "none"; bird.style.display = "none"; setTimeout(finish, 1200); return; }
+  const W = innerWidth, from = -220, to = W + 40, dur = 1700, t0 = performance.now();
+  sp.onclick = finish;
+  (function step(now){
+    const k = Math.min(1, (now - t0) / dur), e = k < .5 ? 2*k*k : 1 - Math.pow(-2*k + 2, 2) / 2;
+    const x = from + (to - from) * e, y = Math.sin(k * Math.PI * 3) * 10;
+    bird.style.transform = `translate(${x}px,${y}px)`;
+    const edge = Math.max(0, Math.min(W, x + 150));
+    text.style.clipPath = `inset(0 ${W - edge}px 0 0)`;
+    if (k < 1) requestAnimationFrame(step); else { text.style.clipPath = "none"; setTimeout(finish, 1000); }
+  })(t0);
+})();
+</script>
 <div id="demoBar" class="demo hide">試玩模式：資料只存在你這支手機，不會真的送出</div>
 <header>
   <div class="brand"><svg width="36" height="36" viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="30" fill="#673ab7"/><rect x="24" y="20" width="58" height="76" rx="9" fill="#fff"/><path d="M34 48l8 8 14-16" fill="none" stroke="#673ab7" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M88 44l12 12-34 34-16 4 4-16z" fill="#ffca28" stroke="#311b92" stroke-width="5" stroke-linejoin="round"/></svg><div><div class="logo">幫我填表單</div><div class="slogan">救救可憐大學生</div></div></div>
@@ -672,21 +725,6 @@ async function renderMe(){
 }
 
 // ======== 送信像素鴿（原創） ========
-const PX = { K:"#311b92", B:"#7e57c2", L:"#d1c4e9", E:"#150e22", Y:"#ffca28", W:"#ffffff" };
-const BODY = [
-  "..........KKK.......",
-  ".........KBBBK......",
-  ".........KBEBKYY....",
-  "..K.....KBBBBKYKKKKKK",
-  ".KBK...KBBBBBK.KLWWLK",
-  ".KBBKKKBBBBBBK.KWLLWK",
-  "..KBBBBBBBBBK..KKKKKK",
-  "...KLLLLLLLK.........",
-  "....KKKKKKK.........",
-  ".......Y..Y........."];
-const WING_UP = ["....KK..............","...KLLK.............","...KLLLK............","....KLLLK..........."];
-const WING_DN = ["....................","....................","....KLLLLK..........","....KKLLLLK........."," .....KKKK.........."];
-function pix(rows, dy){ let o=""; rows.forEach((r,y)=>[...r].forEach((c,x)=>{ if (PX[c]) o+=`<rect x="${x}" y="${y+dy}" width="1" height="1" fill="${PX[c]}"/>`; })); return o; }
 $("#bird").innerHTML = pix(BODY,2) + `<g class="up">${pix(WING_UP,1)}</g><g class="down">${pix(WING_DN,2)}</g>`;
 function showBird(addr){
   $("#birdMail").textContent = `快去 ${addr} 收信`;
