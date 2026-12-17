@@ -737,7 +737,7 @@ function go(t){
   if (t === "feed") loadFeed();
   if (t === "me") renderMe();
   if (t === "rank") loadBoard();
-  if (t === "post") { const p = prof ? prof.points : 0, short = p < COST_POST; $("#postCost").textContent = short ? `目前有 ${p} 點，還差 ${COST_POST - p} 點才能上架。` : `目前有 ${p} 點，上架後剩 ${p - COST_POST} 點。`; $("#postShort").classList.toggle("hide", !short); $("#postBtn").disabled = short; }
+  if (t === "post") { const p = prof ? prof.points : 0, short = p < COST_POST; $("#postCost").textContent = short ? `目前有 ${p} 點，還差 ${COST_POST - p} 點才能上架。` : `目前有 ${p} 點，上架後剩 ${p - COST_POST} 點。`; $("#postBtn").disabled = short; }
   scrollTo(0,0);
 }
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => go(b.dataset.tab));
