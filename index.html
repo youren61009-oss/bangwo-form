@@ -174,6 +174,24 @@ nav button:not(.on) span{display:none}
 #spText .t{font-family:var(--round);font-size:clamp(40px,12vw,64px);line-height:1.1;letter-spacing:3px}
 #spText .s{font-size:clamp(16px,4.6vw,21px);letter-spacing:6px;color:#ede7f6}
 #spBird{transform-origin:60% 50%;position:absolute;top:calc(50% - 150px);left:0;width:190px;height:110px;transform:translateX(-220px)}
+.ttl{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;background:light-dark(#ede7f6,#33264d);color:light-dark(#4527a0,#d1c4e9);white-space:nowrap;vertical-align:middle}
+.ttl.silver{background:linear-gradient(135deg,#eceff1,#b0bec5);color:#263238;box-shadow:inset 0 0 0 1px #90a4ae}
+.ttl.gold{background:linear-gradient(135deg,#fff3c4,#ffc107);color:#4e3400;box-shadow:inset 0 0 0 1px #e0a800}
+.who .ttl{background:rgba(255,255,255,.92);color:#4527a0}.who .ttl.silver{background:linear-gradient(135deg,#eceff1,#b0bec5);color:#263238}.who .ttl.gold{background:linear-gradient(135deg,#fff3c4,#ffc107);color:#4e3400}
+.ttl-btn{border:0;background:none;padding:0;margin-top:6px;cursor:pointer;display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);min-height:32px}
+.ladder{max-height:62vh;overflow:auto;margin:0 -4px;padding:0 4px}
+.rung{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.rung .n{flex:none;width:52px;text-align:center;font-family:var(--round);font-size:20px;color:var(--pink)}
+.rung .n small{display:block;font-family:var(--body);font-size:11px;color:var(--muted)}
+.rung .mid{flex:1}
+.rung .mid .ttl{font-size:14px;padding:4px 12px}
+.rung.lock .mid .ttl{opacity:.45;filter:grayscale(1)}
+.rung .mid input{margin-top:8px;padding:8px 12px;font-size:15px}
+.rung button{flex:none;border:1.5px solid var(--line);background:var(--card);border-radius:99px;padding:8px 14px;font-weight:700;font-size:13px;cursor:pointer;min-height:40px}
+.rung button.on{background:var(--grad);color:#fff;border-color:transparent}
+.rung button:disabled{opacity:.5}
+.prog{background:var(--bg);border-radius:16px;padding:12px 14px;margin:0 0 6px}
+.prog b{color:var(--pink)}
 .toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:var(--bg);
   padding:11px 18px;border-radius:99px;font-size:14px;transition:.25s;z-index:40;max-width:90vw;text-align:center;pointer-events:none}
 .toast.show{opacity:1;transform:translateX(-50%)}
@@ -328,7 +346,7 @@ function pix(rows, dy){ let o=""; rows.forEach((r,y)=>[...r].forEach((c,x)=>{ if
     <div id="meIn" class="hide">
       <div class="me-top">
         <div class="me-ava" id="meAva">我</div>
-        <div><h1 id="hello">嗨</h1><p id="meSchool"></p></div>
+        <div><h1 id="hello">嗨</h1><p id="meSchool"></p><button class="ttl-btn" id="ttlOpen" type="button"></button></div>
       </div>
       <div class="stats">
         <div><b id="sPts">0</b><span>目前點數</span></div>
@@ -385,6 +403,15 @@ function pix(rows, dy){ let o=""; rows.forEach((r,y)=>[...r].forEach((c,x)=>{ if
   </div>
 </div>
 
+<div id="ttlBg" class="sheet-bg">
+  <div class="sheet">
+    <h2>稱號天梯</h2>
+    <div class="prog" id="ttlProg"></div>
+    <div class="ladder" id="ladder"></div>
+    <button class="btn ghost full" id="ttlClose" style="margin-top:12px">關閉</button>
+  </div>
+</div>
+
 <div id="match" class="match">
   <h2 class="r">配對成功！</h2>
   <div class="plus" id="mPlus">+0</div>
@@ -424,6 +451,20 @@ const errMsg = e => {
   return m || "出了點問題，再試一次";
 };
 const COST_POST = 15, COST_BOOST = 30, FREE_POINTS = 10;
+const TITLES = [
+  { key:"t1",   need:1,   name:"差我一份" },
+  { key:"t10",  need:10,  name:"小組報告的浮木" },
+  { key:"t30",  need:30,  name:"一整班的救星" },
+  { key:"t50",  need:50,  name:"期末救世主" },
+  { key:"t67",  need:67,  name:"我是奶龍" },
+  { key:"t100", need:100, name:"我是你爸爸" },
+  { key:"t200", need:200, name:"我是你奶奶", hidden:true },
+  { key:"silver", need:500, name:"自訂銀色稱號", custom:true },
+  { key:"gold",   need:999, name:"自訂金色稱號", custom:true },
+];
+const titleTier = k => (k==="silver"||k==="gold") ? k : "normal";
+const titleText = p => { const t = TITLES.find(x=>x.key===p?.title_key); return !t ? null : t.custom ? p.custom_title : t.name; };
+function titleChip(text, tier){ const c = el("span","ttl " + (tier||"normal"), text); return c; }
 const LEVELS = ["高中","大學","其他"];
 const CATS = ["心理","教育","社會","商管行銷","健康醫療","科技資訊","生活休閒","其他"];
 const LENS = [["短","3 分鐘內",m=>m<=3],["中","4–8 分鐘",m=>m>=4&&m<=8],["長","8 分鐘以上",m=>m>8]];
@@ -442,7 +483,8 @@ if (!DEMO) {
     google(){ return sb.auth.signInWithOAuth({ provider:"google", options:{ redirectTo: location.origin + location.pathname } }); },
     async email(addr){ const { error } = await sb.auth.signInWithOtp({ email: addr, options:{ emailRedirectTo: location.origin + location.pathname } }); if (error) throw error; },
     logout(){ return sb.auth.signOut(); },
-    feed(){ return rpc("get_feed"); },
+    feed(){ return rpc("get_feed2"); },
+    setTitle(key, custom){ return rpc("set_title",{ p_key:key, p_custom:custom ?? null }); },
     async profile(uid){ const { data, error } = await sb.from("profiles").select("*").eq("id", uid).single(); if (error) throw error; return data; },
     async mySurveys(uid){ const { data, error } = await sb.from("surveys").select("*").eq("owner_id", uid).order("created_at",{ascending:false}); if (error) throw error; return data; },
     async myDoneCount(uid){ const { count, error } = await sb.from("completions").select("id",{count:"exact",head:true}).eq("user_id", uid); if (error) throw error; return count || 0; },
@@ -455,12 +497,12 @@ if (!DEMO) {
 } else {
   $("#demoBar").classList.remove("hide");
   let mem = {};
-  const KEY = "bangwo-demo-v3";
+  const KEY = "bangwo-demo-v4";
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch { return mem.db || null; } };
   const save = db => { mem.db = db; try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {} };
   let db = load() || {
     me: null,
-    users: { u1:{display_name:"雨晴",school:"中正大學",points:42}, u2:{display_name:"阿哲",school:"成功大學",points:18}, u3:{display_name:"小魚",school:"北一女中",points:9} },
+    users: { u1:{display_name:"雨晴",school:"中正大學",points:42,title_key:"t50"}, u2:{display_name:"阿哲",school:"成功大學",points:18,title_key:"gold",custom_title:"問卷之神"}, u3:{display_name:"小魚",school:"北一女中",points:9} },
     surveys: [
       {id:1,owner_id:"u1",boosted_until:Date.now()+5e7,title:"童年飲食管教與成年情緒性進食",description:"發展心理學課程專題，匿名填答，約 4 分鐘。",url:"https://forms.gle/",minutes:4,audience:"18–22 歲大學生",level:"大學",category:"心理",target_count:120,responses_count:57,is_active:true,code:"EAT4",created_at:Date.now()-3e6},
       {id:2,owner_id:"u2",title:"大學生通勤方式與睡眠品質",description:"統計學期末報告，拜託幫幫忙 🙏",url:"https://forms.gle/",minutes:3,audience:"不限",level:"大學",category:"生活休閒",target_count:80,responses_count:31,is_active:true,code:"SLEEP",created_at:Date.now()-6e6},
@@ -480,6 +522,7 @@ if (!DEMO) {
     async feed(){
       return db.surveys.filter(s => s.is_active && s.responses_count < s.target_count)
         .map(s => ({...s, owner_name:db.users[s.owner_id].display_name, owner_school:db.users[s.owner_id].school,
+          owner_title: titleText(db.users[s.owner_id]), owner_title_tier: titleTier(db.users[s.owner_id].title_key),
           boosted: (s.boosted_until||0) > Date.now(), done: db.done.includes(s.id), mine: db.me && s.owner_id==="me"}))
         .sort((a,b)=> (b.boosted - a.boosted) || b.created_at - a.created_at);
     },
@@ -505,13 +548,19 @@ if (!DEMO) {
       if (db.users.me.points < COST_BOOST) throw new Error(`加速曝光要 ${COST_BOOST} 點，你目前只有 ${db.users.me.points} 點`);
       db.users.me.points -= COST_BOOST; s.boosted_until = Math.max(s.boosted_until||0, Date.now()) + 864e5; save(db);
     },
+    async setTitle(key, custom){
+      const t = TITLES.find(x=>x.key===key);
+      if (key && db.done.length < t.need) throw new Error(`還沒解鎖，要幫別人填滿 ${t.need} 份`);
+      if (t && t.custom) { const c=(custom||"").trim(); if (!c || c.length>10) throw new Error("自訂稱號要 1 到 10 個字"); db.users.me.custom_title = c; }
+      db.users.me.title_key = key; save(db);
+    },
     async saveProfile(n, sc){ db.users.me.display_name = n; db.users.me.school = sc; save(db); },
   };
 }
 
 
 // ======== 狀態 ========
-let me = null, prof = null, tab = "feed";
+let me = null, prof = null, tab = "feed", myDone = 0;
 let queue = [], skipped = [], current = null, all = [];
 let F = { level:new Set(), category:new Set(), len:new Set() }, draft = null, qText = "";
 
@@ -606,6 +655,7 @@ function swipeCard(s, i){
   if (s.boosted) cov.append(el("div","boost","加速曝光中"));
   cov.append(el("h2",null,s.title));
   const who = el("div","who"); who.append(el("span","ava",(s.owner_name||"?").slice(0,1)), el("span",null,`${s.owner_name}${s.owner_school ? "・" + s.owner_school : ""}`));
+  if (s.owner_title) who.append(titleChip(s.owner_title, s.owner_title_tier));
   cov.append(who);
   const yes = el("div","stamp yes","想填"), no = el("div","stamp no","跳過");
   c.append(cov, yes, no);
@@ -702,7 +752,9 @@ async function renderMe(){
   $("#sPts").textContent = prof.points;
   const f = $("#profileForm"); f.name.value = prof.display_name; f.school.value = prof.school || "";
   const [mine, doneN] = await Promise.all([api.mySurveys(me.id).catch(()=>[]), api.myDoneCount(me.id).catch(()=>0)]);
-  $("#sDone").textContent = doneN;
+  $("#sDone").textContent = doneN; myDone = doneN;
+  const cur = titleText(prof);
+  $("#ttlOpen").replaceChildren(cur ? titleChip(cur, titleTier(prof.title_key)) : el("span","ttl","還沒有稱號"), el("span",null,"稱號天梯 ›"));
   $("#sGot").textContent = mine.reduce((a,s)=>a+s.responses_count,0);
   const box = $("#mySurveys");
   if (!mine.length) { box.replaceChildren(emptyBox("還沒上架問卷","按下方的 ＋ 丟出第一份")); box.firstChild.style.height = "auto"; return; }
@@ -731,6 +783,40 @@ async function renderMe(){
     return r;
   }));
 }
+
+// ======== 稱號天梯 ========
+function drawLadder(){
+  const n = myDone, next = TITLES.filter(t=>!t.hidden).find(t => n < t.need);
+  $("#ttlProg").replaceChildren(...(next
+    ? [el("span",null,"已經幫別人填了 "), el("b",null,String(n)), el("span",null,` 份，再填 ${next.need - n} 份解鎖「${next.custom ? next.name : next.name}」`)]
+    : [el("span",null,"已經幫別人填了 "), el("b",null,String(n)), el("span",null," 份，所有稱號都解鎖了")]));
+  const rows = TITLES.filter(t => !t.hidden || n >= t.need).map(t => {
+    const open = n >= t.need, using = prof.title_key === t.key;
+    const r = el("div","rung" + (open ? "" : " lock"));
+    const num = el("div","n",String(t.need)); num.append(el("small",null,"份"));
+    const mid = el("div","mid");
+    const label = t.custom ? (using && prof.custom_title ? prof.custom_title : t.name) : t.name;
+    mid.append(titleChip(open ? label : (t.hidden ? "???" : label), t.custom ? t.key : "normal"));
+    if (t.hidden) mid.append(el("div","note","隱藏稱號"));
+    let inp = null;
+    if (t.custom && open) { inp = el("input"); inp.maxLength = 10; inp.placeholder = "輸入你的稱號（10 字內）"; inp.value = using ? (prof.custom_title||"") : ""; mid.append(inp); }
+    const b = el("button", using ? "on" : "", using ? "使用中" : open ? "使用" : "未解鎖"); b.type = "button";
+    b.disabled = !open;
+    b.onclick = async () => {
+      try {
+        if (using && !t.custom) { await api.setTitle(null); toast("已取下稱號"); }
+        else { await api.setTitle(t.key, inp ? inp.value : null); toast(`換上「${t.custom ? inp.value.trim() : t.name}」`); }
+        await refreshMe(); drawLadder(); renderMe();
+      } catch (e) { toast(errMsg(e)); }
+    };
+    r.append(num, mid, b);
+    return r;
+  });
+  $("#ladder").replaceChildren(...rows);
+}
+$("#ttlOpen").onclick = () => { drawLadder(); $("#ttlBg").classList.add("show"); };
+$("#ttlClose").onclick = () => $("#ttlBg").classList.remove("show");
+$("#ttlBg").onclick = e => { if (e.target.id === "ttlBg") e.target.classList.remove("show"); };
 
 // ======== 送信像素鴿（原創） ========
 $("#bird").innerHTML = pix(BODY,2) + `<g class="up">${pix(WING_UP,1)}</g><g class="down">${pix(WING_DN,2)}</g>`;

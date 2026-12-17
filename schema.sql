@@ -205,3 +205,8 @@ alter table public.surveys
 -- 填完別人的問卷拿「預估分鐘數」的點數，發問卷的人不再按份扣點
 -- surveys 新增 boosted_until；新增函式 boost_survey(p_survey_id)
 -- get_feed 改為：加速中的排最前，其餘按上架時間新到舊
+
+-- ========== 第四版：稱號（已套用為 migration「titles」）==========
+-- profiles 新增 title_key、custom_title；新增 title_need()、title_text()、set_title()、get_feed2()
+-- 幫別人填過的份數：1 差我一份／10 小組報告的浮木／30 一整班的救星／50 期末救世主／67 我是奶龍／100 我是你爸爸
+-- 200 我是你奶奶（隱藏）／500 自訂銀色稱號／999 自訂金色稱號；解鎖與否由伺服器依 completions 份數判斷
