@@ -154,6 +154,7 @@ nav button:not(.on) span{display:none}
 .chip.on{background:var(--grad);border-color:transparent;color:#fff;font-weight:700}
 .bird-bg{position:fixed;inset:0;z-index:35;background:rgba(20,10,40,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;opacity:0;pointer-events:none;transition:opacity .25s}
 .bird-bg.show{opacity:1;pointer-events:auto}
+.bird-btn{border:0;background:none;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}.bird-btn:focus-visible{outline:3px solid #fff;outline-offset:6px;border-radius:12px}
 .bird{width:280px;height:160px;image-rendering:pixelated}
 .bird-bg.show .bird{animation:fly 1.4s cubic-bezier(.25,.8,.35,1) both,bob .8s 1.4s infinite}
 .bird .up{animation:flapA .28s steps(1) infinite}.bird .down{animation:flapB .28s steps(1) infinite}
@@ -428,6 +429,14 @@ function pix(rows, dy){ let o=""; rows.forEach((r,y)=>[...r].forEach((c,x)=>{ if
   </div>
 </div>
 
+<div id="mailBg" class="bird-bg" role="dialog" aria-modal="true" aria-labelledby="mailTitle">
+  <button type="button" id="mailBird" class="bird-btn" aria-label="點小紫打開信"><svg class="bird" viewBox="0 0 21 12" shape-rendering="crispEdges" aria-hidden="true"></svg></button>
+  <div class="bubble">
+    <h2 class="r" id="mailTitle">小紫送信來了！</h2>
+    <p id="mailSub">點一下小紫，打開你的信</p>
+  </div>
+</div>
+
 <div id="quotaBg" class="sheet-bg" role="dialog" aria-modal="true" aria-labelledby="qTitle">
   <div class="sheet">
     <h2 id="qTitle">已收集 10 份！</h2>
@@ -442,6 +451,7 @@ function pix(rows, dy){ let o=""; rows.forEach((r,y)=>[...r].forEach((c,x)=>{ if
     <div class="row" style="margin-top:12px">
       <button class="btn ghost" id="qNo" style="flex:1">先不用</button>
       <button class="btn" id="qYes" style="flex:2">繼續發放</button>
+      <button class="btn hide" id="qEarn" style="flex:2">去做問卷賺點數</button>
     </div>
   </div>
 </div>
@@ -455,7 +465,7 @@ function pix(rows, dy){ let o=""; rows.forEach((r,y)=>[...r].forEach((c,x)=>{ if
 <div id="birdBg" class="bird-bg" role="dialog" aria-modal="true" aria-labelledby="birdTitle">
   <svg id="bird" class="bird" viewBox="0 0 21 12" shape-rendering="crispEdges" aria-hidden="true"></svg>
   <div class="bubble">
-    <h2 class="r" id="birdTitle">登入信寄出囉！</h2>
+    <h2 class="r" id="birdTitle">小紫幫你把登入信送出去了！</h2>
     <p id="birdMail"></p>
     <small>點信裡的連結就能登入。沒看到的話，找找垃圾郵件</small>
     <button class="btn full" id="birdOk">好，我去收信</button>
@@ -840,7 +850,7 @@ async function checkQuota(){
   if (!me) return;
   let mine = []; try { mine = await api.mySurveys(me.id); } catch { return; }
   qList = mine.filter(s => s.is_active && s.responses_count >= (s.quota||10) && (s.notice_seen_quota||0) < (s.quota||10) && s.responses_count < s.target_count);
-  nextQuota();
+  if (qList.length) showMailBird(qList.length);
 }
 function nextQuota(){
   qCur = qList.shift();
@@ -854,10 +864,13 @@ function drawQ(){
   const pts = prof ? prof.points : 0;
   $("#qN").textContent = qN;
   $("#qCalc").textContent = `花 ${qN} 點，再收 ${qN*10} 份（你目前有 ${pts} 點）`;
-  $("#qYes").disabled = pts < qN;
-  $("#qYes").textContent = pts < qN ? "點數不夠" : `花 ${qN} 點繼續發放`;
+  const short = pts < qN;
+  $("#qYes").classList.toggle("hide", short); $("#qEarn").classList.toggle("hide", !short);
+  $("#qYes").disabled = false; $("#qYes").textContent = `花 ${qN} 點繼續發放`;
+  $("#qCalc").textContent = short ? `花 ${qN} 點，再收 ${qN*10} 份（你目前只有 ${pts} 點，還差 ${qN - pts} 點）` : `花 ${qN} 點，再收 ${qN*10} 份（你目前有 ${pts} 點）`;
   $("#qMinus").disabled = qN <= 1; $("#qPlus").disabled = qN >= 10;
 }
+$("#qEarn").onclick = () => { $("#quotaBg").classList.remove("show"); qList = []; toast("填完幾份賺到點數，小紫會再把信送來"); go("feed"); };
 $("#qMinus").onclick = () => { qN = Math.max(1, qN-1); drawQ(); };
 $("#qPlus").onclick = () => { qN = Math.min(10, qN+1); drawQ(); };
 $("#qNo").onclick = async () => { try { await api.dismissQuota(qCur.id); } catch {} toast("好，之後可以在「我的」幫它加額度"); nextQuota(); if (tab==="me") renderMe(); };
@@ -866,6 +879,14 @@ $("#qYes").onclick = async () => {
   try { await api.addQuota(qCur.id, qN); toast(`已加 ${qN*10} 份額度，問卷重新上架了`); await refreshMe(); nextQuota(); if (tab==="me") renderMe(); }
   catch (e) { toast(errMsg(e)); drawQ(); }
 };
+function showMailBird(n){
+  $("#mailBird svg").innerHTML = pix(BODY,2) + `<g class="up">${pix(WING_UP,1)}</g><g class="down">${pix(WING_DN,2)}</g>`;
+  $("#mailSub").textContent = n > 1 ? `你有 ${n} 封信，點一下小紫打開` : "點一下小紫，打開你的信";
+  const bg = $("#mailBg"); bg.classList.remove("landed"); bg.classList.add("show");
+  setTimeout(()=>bg.classList.add("landed"), 1400);
+  setTimeout(()=>$("#mailBird").focus(), 1500);
+}
+$("#mailBird").onclick = () => { $("#mailBg").classList.remove("show"); nextQuota(); };
 function openQuota(s){ qList = []; qCur = null; qList.push(s); nextQuota(); }
 
 // ======== 稱號天梯 ========
