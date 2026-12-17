@@ -223,3 +223,7 @@ alter table public.surveys
 -- code_redemptions 記錄每人用過的鳥語；redeem_bird_code(p_code) 回傳 {ok, effect, points} 或 {ok:false, reason:'unknown'|'used'}
 -- 鳥語清單只寫在這個函式裡，網頁原始碼看不到。DANCE 可重複，其餘每人一次
 -- profiles 新增 diamond_unlocked（鑽石自訂稱號）、has_pet（寵物小紫）
+
+-- ========== 第八版：排行榜（migration「leaderboards」）==========
+-- profiles 新增 pet_taps；add_pet_taps(n) 一次最多記 40 下，且要有寵物小紫才會記
+-- get_leaderboard('filled'|'collected'|'taps')：前 50 名加上自己那一列，同分同名次

@@ -218,6 +218,21 @@ nav button:not(.on) span{display:none}
 .pet.fly svg{animation:none}.pet.fly svg .up{animation:flapA .16s steps(1) infinite}.pet.fly svg .down{display:block;animation:flapB .16s steps(1) infinite}
 .pet:focus-visible{outline:3px solid #b39ddb;outline-offset:4px;border-radius:8px}
 @media (prefers-reduced-motion:reduce){.pet svg{animation:none}}
+.rk-tabs{display:flex;gap:8px;margin:10px 0 4px;flex-wrap:wrap}
+.rk-tabs button{border:1.5px solid var(--line);background:var(--card);border-radius:99px;padding:9px 16px;font-weight:700;font-size:14px;cursor:pointer;min-height:42px}
+.rk-tabs button.on{background:var(--grad);color:#fff;border-color:transparent}
+#rkMystery:not(.open){letter-spacing:3px}
+table.rk{width:100%;border-collapse:collapse;font-size:15px}
+.rk th{font-size:12.5px;color:var(--muted);font-weight:700;text-align:left;padding:10px 6px;border-bottom:1px solid var(--line)}
+.rk td{padding:11px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+.rk tr:last-child td{border-bottom:0}
+.rk td:first-child{font-family:var(--round);font-size:18px;width:44px;color:var(--pink)}
+.rk td:nth-child(2){font-weight:700;width:60px}
+.rk td:nth-child(3){word-break:break-all}
+.rk tr.me td{background:light-dark(#ede7f6,#2c2142)}
+.rk .medal{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;color:#fff;font-size:14px}
+.rk .m1{background:#f5b400}.rk .m2{background:#9aa5b1}.rk .m3{background:#c47a3a}
+.rk .empty-row td{text-align:center;color:var(--muted);padding:26px 6px;font-family:var(--body);font-size:14px}
 .toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:var(--bg);
   padding:11px 18px;border-radius:99px;font-size:14px;transition:.25s;z-index:40;max-width:90vw;text-align:center;pointer-events:none}
 .toast.show{opacity:1;transform:translateX(-50%)}
@@ -347,6 +362,21 @@ function pix(rows, dy){ let o=""; rows.forEach((r,y)=>[...r].forEach((c,x)=>{ if
     </div>
   </section>
 
+  <section id="tab-rank" class="hide">
+    <h1 class="title">排行榜</h1>
+    <div class="rk-tabs" role="tablist">
+      <button type="button" role="tab" data-k="filled" class="on">填答數目</button>
+      <button type="button" role="tab" data-k="collected">收集份數</button>
+      <button type="button" role="tab" data-k="taps" id="rkMystery">？？？</button>
+    </div>
+    <div class="panel" style="padding:6px 14px">
+      <table class="rk">
+        <thead><tr><th>名次</th><th id="rkCol">填答</th><th>暱稱</th><th>稱號</th></tr></thead>
+        <tbody id="rkBody"></tbody>
+      </table>
+    </div>
+  </section>
+
   <section id="tab-me" class="hide">
     <div id="meOut">
       <h1 class="title">找到願意填你問卷的人</h1>
@@ -412,6 +442,7 @@ function pix(rows, dy){ let o=""; rows.forEach((r,y)=>[...r].forEach((c,x)=>{ if
 <nav>
   <button data-tab="feed" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M16.5 3.5l4 4L8 20l-5 1 1-5z"/></svg><span>滑問卷</span></button>
   <button data-tab="post"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>丟問卷</span></button>
+  <button data-tab="rank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 20V12h5v8M9.5 20V6h5v14M15 20v-6h5v6"/></svg><span>排行榜</span></button>
   <button data-tab="me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" stroke-linecap="round"/></svg><span>我的</span></button>
 </nav>
 
@@ -572,6 +603,8 @@ if (!DEMO) {
     submit(id, code){ return rpc("submit_completion",{ p_survey_id:id, p_code:code }); },
     setActive(id, on){ return rpc("set_survey_active",{ p_survey_id:id, p_active:on }); },
     boost(id){ return rpc("boost_survey",{ p_survey_id:id }); },
+    board(kind){ return rpc("get_leaderboard",{ p_kind:kind }); },
+    addTaps(n){ return rpc("add_pet_taps",{ p_n:n }); },
     redeem(code){ return rpc("redeem_bird_code",{ p_code:code }); },
     addQuota(id, n){ return rpc("add_quota",{ p_survey_id:id, p_points:n }); },
     dismissQuota(id){ return rpc("dismiss_quota_notice",{ p_survey_id:id }); },
@@ -628,6 +661,19 @@ if (!DEMO) {
       db.users.me.points += s.minutes; s.responses_count++; db.done.push(id); save(db); return s.minutes;
     },
     async setActive(id, on){ db.surveys.find(x=>x.id===id).is_active = on; save(db); },
+    async board(kind){
+      const me = db.users.me; const rows = [
+        { name:"雨晴", title_key:"t50", filled:57, collected:120, taps:33 },
+        { name:"阿哲", title_key:"gold", custom_title:"問卷之神", filled:31, collected:88, taps:412 },
+        { name:"小魚", filled:12, collected:12, taps:0 },
+        ...(db.me && me ? [{ name:me.display_name, title_key:me.title_key, custom_title:me.custom_title, filled:db.done.length,
+            collected:db.surveys.filter(s=>s.owner_id==="me").reduce((a,s)=>a+s.responses_count,0), taps:me.pet_taps||0, me:true }] : []) ];
+      const list = rows.filter(r=>r[kind]>0).sort((a,b)=>b[kind]-a[kind]);
+      let rk = 0, prev = null;
+      return list.map((r,i) => { if (r[kind] !== prev) { rk = i+1; prev = r[kind]; }
+        return { rank:rk, value:r[kind], name:r.name, title:titleText(r), title_tier:titleTier(r.title_key), is_me:!!r.me }; });
+    },
+    async addTaps(n){ const me = db.users.me; if (!me?.has_pet) return 0; me.pet_taps = (me.pet_taps||0) + Math.min(n,40); save(db); return me.pet_taps; },
     async redeem(code){
       const c = code.trim().toUpperCase(), me = db.users.me, used = db.used || (db.used = []);
       const T = (window.BANGWO_DEMO_CODES || {})[c];  // 正式版的鳥語只放在伺服器，這裡只給試玩版用
@@ -671,9 +717,10 @@ function go(t){
   if (t === "post" && !me) { toast("先登入才能上架問卷"); t = "me"; }
   tab = t;
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
-  ["feed","post","me"].forEach(n => $("#tab-"+n).classList.toggle("hide", n !== t));
+  ["feed","post","rank","me"].forEach(n => $("#tab-"+n).classList.toggle("hide", n !== t));
   if (t === "feed") loadFeed();
   if (t === "me") renderMe();
+  if (t === "rank") loadBoard();
   if (t === "post") { const p = prof ? prof.points : 0; $("#postCost").textContent = p >= COST_POST ? `你目前有 ${p} 點，上架後剩 ${p - COST_POST} 點` : `你目前有 ${p} 點，還差 ${COST_POST - p} 點才能上架`; $("#postBtn").disabled = p < COST_POST; }
   scrollTo(0,0);
 }
@@ -980,7 +1027,7 @@ const Pet = (() => {
     clamp(); place();
     let downAt = 0, sx = 0, sy = 0, ox = 0, oy = 0, mode = null, holdTimer = null;
     node.addEventListener("pointerdown", e => {
-      if (busy) return;
+      if (node.classList.contains("fly")) return;
       node.setPointerCapture(e.pointerId); downAt = performance.now(); sx = e.clientX; sy = e.clientY; ox = x; oy = y; mode = "tap";
       holdTimer = setTimeout(() => { if (mode === "tap") { mode = "charge"; node.classList.add("charge"); buzzOn(); } }, 220);
     });
@@ -994,7 +1041,7 @@ const Pet = (() => {
       if (!mode) return; clearTimeout(holdTimer); buzzOff();
       const held = (performance.now() - downAt) / 1000, m = mode; mode = null;
       node.classList.remove("charge","drag");
-      if (m === "tap") hop();
+      if (m === "tap") { countTap(); hop(); }
       else if (m === "charge") { if (canBuzz()) try { navigator.vibrate(60); } catch {} launch(Math.min(1.6, held)); }
       else savePos();
     };
@@ -1002,10 +1049,16 @@ const Pet = (() => {
     node.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); hop(); } });
     addEventListener("resize", () => { if (node) { clamp(); place(); } });
   }
+  let pend = 0, flushT = null;
+  function countTap(){ pend++; clearTimeout(flushT); flushT = setTimeout(flush, 1500); }
+  async function flush(){ const n = Math.min(pend, 40); pend -= n; if (!n) return; try { await api.addTaps(n); } catch { pend += n; } if (pend) flushT = setTimeout(flush, 1500); }
+  addEventListener("pagehide", () => { if (pend) flush(); });
+  let hopAnim = null;
   function hop(){
-    if (busy) return; busy = true;
-    node.firstChild.animate([{ transform:`scaleX(${face}) translateY(0)` },{ transform:`scaleX(${face}) translateY(-22px) rotate(-10deg)` },{ transform:`scaleX(${face}) translateY(0)` }],
-      { duration: 420, easing: "ease-out" }).onfinish = () => { busy = false; };
+    if (node.classList.contains("fly")) return;
+    if (hopAnim) hopAnim.cancel();
+    hopAnim = node.firstChild.animate([{ transform:`scaleX(${face}) translateY(0)` },{ transform:`scaleX(${face}) translateY(-22px) rotate(-10deg)` },{ transform:`scaleX(${face}) translateY(0)` }],
+      { duration: 420, easing: "ease-out" });
   }
   function launch(power, vx0, vy0){
     busy = true;
@@ -1030,6 +1083,33 @@ const Pet = (() => {
     arrive(){ mount(); x = innerWidth - 20; y = floorY() - 260; face = -1; node.classList.remove("hide"); place(); launch(0, -70, -120); },
   };
 })();
+
+// ======== 排行榜 ========
+const BOARDS = { filled:"填答", collected:"收集", taps:"戳" };
+let boardKind = "filled";
+let mysteryOpen = false; try { mysteryOpen = localStorage.getItem("bw-mystery") === "1"; } catch {}
+function paintMystery(){ const b = $("#rkMystery"); b.textContent = mysteryOpen ? "戳小紫的次數" : "？？？"; b.classList.toggle("open", mysteryOpen); }
+paintMystery();
+document.querySelectorAll(".rk-tabs button").forEach(b => b.onclick = () => {
+  if (b.dataset.k === "taps" && !mysteryOpen) { mysteryOpen = true; try { localStorage.setItem("bw-mystery","1"); } catch {} paintMystery(); toast("解鎖了神秘排行榜！"); }
+  boardKind = b.dataset.k; loadBoard();
+});
+async function loadBoard(){
+  document.querySelectorAll(".rk-tabs button").forEach(b => { b.classList.toggle("on", b.dataset.k === boardKind); b.setAttribute("aria-selected", b.dataset.k === boardKind); });
+  $("#rkCol").textContent = BOARDS[boardKind];
+  const body = $("#rkBody");
+  const msg = t => { const tr = el("tr","empty-row"), td = el("td",null,t); td.colSpan = 4; tr.append(td); body.replaceChildren(tr); };
+  msg("載入中…");
+  let rows; try { rows = await api.board(boardKind); } catch (e) { msg("載入失敗：" + errMsg(e)); return; }
+  if (!rows.length) { msg(boardKind === "taps" ? "還沒有人戳過小紫" : "還沒有人上榜，第一名就是你"); return; }
+  body.replaceChildren(...rows.map(r => {
+    const tr = el("tr", r.is_me ? "me" : "");
+    const rk = el("td"); rk.append(r.rank <= 3 ? el("span","medal m"+r.rank, String(r.rank)) : document.createTextNode(String(r.rank)));
+    const tt = el("td"); if (r.title) tt.append(titleChip(r.title, r.title_tier)); else tt.textContent = "—";
+    tr.append(rk, el("td",null,String(r.value)), el("td",null, r.name + (r.is_me ? "（你）" : "")), tt);
+    return tr;
+  }));
+}
 
 // ======== 份數額度通知 ========
 let qList = [], qCur = null, qN = 1;
