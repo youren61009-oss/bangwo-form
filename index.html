@@ -155,13 +155,13 @@ nav button:not(.on) span{display:none}
 .bird-bg{position:fixed;inset:0;z-index:35;background:rgba(20,10,40,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;opacity:0;pointer-events:none;transition:opacity .25s}
 .bird-bg.show{opacity:1;pointer-events:auto}
 .bird{width:280px;height:160px;image-rendering:pixelated}
-.bird-bg.show .bird{animation:fly 1.4s cubic-bezier(.25,.8,.35,1) both,bob .8s 1.4s infinite}
+.bird-bg.show .bird{animation:fly 1.4s cubic-bezier(.25,.8,.35,1) both,bob 1.25s 1.4s infinite}
 .bird .up{animation:flapA .28s steps(1) infinite}.bird .down{animation:flapB .28s steps(1) infinite}
 .bird-bg.landed .bird .up,.bird-bg.landed .bird .down{animation-duration:.7s}
 @keyframes flapA{0%{opacity:1}50%{opacity:0}}
 @keyframes flapB{0%{opacity:0}50%{opacity:1}}
 @keyframes fly{from{transform:translate(-110vw,-30vh) rotate(-8deg)}70%{transform:translate(12px,6px) rotate(4deg)}to{transform:none}}
-@keyframes bob{0%{transform:translateY(0) rotate(-18deg);animation-timing-function:cubic-bezier(.2,.7,.4,1)}28%{transform:translateY(-26px) rotate(-18deg);animation-timing-function:cubic-bezier(.5,0,.9,.6)}100%{transform:translateY(0) rotate(38deg)}}
+@keyframes bob{0%{transform:translateY(0) rotate(-8deg);animation-timing-function:cubic-bezier(.3,.8,.5,1)}58%{transform:translateY(-22px) rotate(0deg);animation-timing-function:cubic-bezier(.55,0,.9,.5)}100%{transform:translateY(0) rotate(14deg)}}
 .bubble{margin-top:14px;background:var(--card);border-radius:22px;padding:20px;max-width:340px;width:100%;text-align:center;opacity:0;transform:scale(.8)}
 .bird-bg.show .bubble{animation:pop .45s 1.3s cubic-bezier(.2,1.6,.4,1) forwards}
 .bubble h2{margin:0 0 6px;font-size:24px}
@@ -214,19 +214,25 @@ function pix(rows, dy){ let o=""; rows.forEach((r,y)=>[...r].forEach((c,x)=>{ if
   const finish = () => { sp.classList.add("out"); setTimeout(() => sp.remove(), 500); };
   if (seen) { sp.remove(); return; }
   if (reduce) { text.style.clipPath = "none"; bird.style.display = "none"; setTimeout(finish, 1200); return; }
-  const W = innerWidth, from = -220, to = W + 40, dur = 2600, t0 = performance.now();
+  const W = innerWidth, from = -200, to = W + 40, dur = 2800, t0 = performance.now();
   const up = bird.querySelector(".up"), down = bird.querySelector(".down");
-  // 像素鳥式物理：重力一直往下拉，掉到一定高度就拍一下翅膀往上衝
-  const G = 1500, JUMP = -430;
-  let y = 0, vy = JUMP, last = t0, flapAt = t0;
-  sp.onclick = finish;
+  // 飛行軌跡：兩個山峰。往上是飄的（越來越慢），往下才加速墜落
+  const H = 64, K0 = .16, HOP = .42, RISE = .58;
+  const ease = { out: p => Math.sin(p * Math.PI / 2), in: p => p * p };
+  function yAt(k){
+    if (k < K0) return -H * .55 * (1 - ease.in(k / K0));            // 進場：從半空往下墜
+    const h = (k - K0) / HOP, i = Math.floor(h), p = h - i;
+    if (i >= 2) return 0;
+    return p < RISE ? -H * ease.out(p / RISE)                         // 往上飄
+                    : -H * (1 - ease.in((p - RISE) / (1 - RISE)));    // 往下墜
+  }
+  let tilt = 0;
   (function step(now){
-    const k = Math.min(1, (now - t0) / dur), dt = Math.min(.05, (now - last) / 1000); last = now;
-    const x = from + (to - from) * k;
-    vy += G * dt; y += vy * dt;
-    if (y > 28 && vy > 0) { vy = JUMP; flapAt = now; }          // 掉太低就拍翅膀
-    const tilt = Math.max(-22, Math.min(55, vy / 9));            // 往上衝抬頭，越掉越低頭
-    const flapping = now - flapAt < 180 && Math.floor((now - flapAt) / 60) % 2 === 0;
+    const k = Math.min(1, (now - t0) / dur);
+    const x = from + (to - from) * k, y = yAt(k);
+    const slope = (yAt(Math.min(1, k + .01)) - y) / ((to - from) * .01);   // 軌跡斜率
+    tilt += (Math.max(-14, Math.min(26, Math.atan(slope) * 57)) - tilt) * .15;  // 平滑轉頭
+    const hopP = ((k - K0) / HOP) % 1, flapping = k >= K0 && k < K0 + HOP * 2 && hopP < .09;
     up.style.display = flapping ? "none" : ""; down.style.display = flapping ? "" : "none";
     bird.style.transform = `translate(${x}px,${y}px) rotate(${tilt}deg)`;
     const edge = Math.max(0, Math.min(W, x + 150));
