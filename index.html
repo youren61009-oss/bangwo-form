@@ -943,7 +943,7 @@ $("#codeForm2").onsubmit = async ev => {
     const r = await api.redeem($("#f-bird").value);
     if (!r.ok) {
       const i = $("#f-bird"); i.classList.remove("bad"); void i.offsetWidth; i.classList.add("bad");
-      $("#codeErr").textContent = r.reason === "used" ? "這句鳥語你已經用過了" : "查無鳥語";
+      $("#codeErr").textContent = r.reason === "used" ? "這句鳥語你已經用過了" : "這什麼鳥話";
     } else {
       $("#codeBg").classList.remove("show");
       await refreshMe(); go("me");
@@ -959,6 +959,11 @@ $("#codeForm2").onsubmit = async ev => {
 const Pet = (() => {
   let node = null, x = 0, y = 0, face = 1, busy = false;
   const W = 64, H = 37, KEY = "bw-pet-pos";
+  // 長按蓄力時持續震動，越久越強（Android 支援；iPhone 的瀏覽器不開放震動）
+  let buzzTimer = null, buzzStart = 0;
+  const canBuzz = () => typeof navigator.vibrate === "function";
+  function buzzOn(){ if (!canBuzz()) return; buzzStart = performance.now(); const tick = () => { const k = Math.min(1, (performance.now() - buzzStart) / 1600); try { navigator.vibrate(Math.round(25 + k * 55)); } catch {} }; tick(); buzzTimer = setInterval(tick, 90); }
+  function buzzOff(){ clearInterval(buzzTimer); buzzTimer = null; if (canBuzz()) try { navigator.vibrate(0); } catch {} }
   const floorY = () => innerHeight - H - 96;
   const clamp = () => { x = Math.max(4, Math.min(innerWidth - W - 4, x)); y = Math.max(4, Math.min(floorY(), y)); };
   const place = () => { node.style.transform = `translate(${x}px,${y}px)`; node.firstChild.style.transform = `scaleX(${face})`; };
@@ -977,20 +982,20 @@ const Pet = (() => {
     node.addEventListener("pointerdown", e => {
       if (busy) return;
       node.setPointerCapture(e.pointerId); downAt = performance.now(); sx = e.clientX; sy = e.clientY; ox = x; oy = y; mode = "tap";
-      holdTimer = setTimeout(() => { if (mode === "tap") { mode = "charge"; node.classList.add("charge"); } }, 220);
+      holdTimer = setTimeout(() => { if (mode === "tap") { mode = "charge"; node.classList.add("charge"); buzzOn(); } }, 220);
     });
     node.addEventListener("pointermove", e => {
       if (!mode) return;
       const dx = e.clientX - sx, dy = e.clientY - sy;
-      if (mode !== "drag" && Math.hypot(dx, dy) > 10) { mode = "drag"; clearTimeout(holdTimer); node.classList.remove("charge"); node.classList.add("drag"); }
+      if (mode !== "drag" && Math.hypot(dx, dy) > 10) { mode = "drag"; clearTimeout(holdTimer); buzzOff(); node.classList.remove("charge"); node.classList.add("drag"); }
       if (mode === "drag") { if (dx) face = dx < 0 ? -1 : 1; x = ox + dx; y = oy + dy; clamp(); place(); }
     });
     const up = () => {
-      if (!mode) return; clearTimeout(holdTimer);
+      if (!mode) return; clearTimeout(holdTimer); buzzOff();
       const held = (performance.now() - downAt) / 1000, m = mode; mode = null;
       node.classList.remove("charge","drag");
       if (m === "tap") hop();
-      else if (m === "charge") launch(Math.min(1.6, held));
+      else if (m === "charge") { if (canBuzz()) try { navigator.vibrate(60); } catch {} launch(Math.min(1.6, held)); }
       else savePos();
     };
     node.addEventListener("pointerup", up); node.addEventListener("pointercancel", up);
