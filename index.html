@@ -155,13 +155,13 @@ nav button:not(.on) span{display:none}
 .bird-bg{position:fixed;inset:0;z-index:35;background:rgba(20,10,40,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;opacity:0;pointer-events:none;transition:opacity .25s}
 .bird-bg.show{opacity:1;pointer-events:auto}
 .bird{width:280px;height:160px;image-rendering:pixelated}
-.bird-bg.show .bird{animation:fly 1.4s cubic-bezier(.25,.8,.35,1) both,bob 1.2s 1.4s ease-in-out infinite}
+.bird-bg.show .bird{animation:fly 1.4s cubic-bezier(.25,.8,.35,1) both,bob 1.8s 1.4s ease-in-out infinite}
 .bird .up{animation:flapA .28s steps(1) infinite}.bird .down{animation:flapB .28s steps(1) infinite}
 .bird-bg.landed .bird .up,.bird-bg.landed .bird .down{animation-duration:.7s}
 @keyframes flapA{0%{opacity:1}50%{opacity:0}}
 @keyframes flapB{0%{opacity:0}50%{opacity:1}}
 @keyframes fly{from{transform:translate(-110vw,-30vh) rotate(-8deg)}70%{transform:translate(12px,6px) rotate(4deg)}to{transform:none}}
-@keyframes bob{50%{transform:translateY(-8px)}}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(4deg)}50%{transform:translateY(-18px) rotate(-6deg)}}
 .bubble{margin-top:14px;background:var(--card);border-radius:22px;padding:20px;max-width:340px;width:100%;text-align:center;opacity:0;transform:scale(.8)}
 .bird-bg.show .bubble{animation:pop .45s 1.3s cubic-bezier(.2,1.6,.4,1) forwards}
 .bubble h2{margin:0 0 6px;font-size:24px}
@@ -173,7 +173,7 @@ nav button:not(.on) span{display:none}
 #spText{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#fff;clip-path:inset(0 100% 0 0)}
 #spText .t{font-family:var(--round);font-size:clamp(40px,12vw,64px);line-height:1.1;letter-spacing:3px}
 #spText .s{font-size:clamp(16px,4.6vw,21px);letter-spacing:6px;color:#ede7f6}
-#spBird{position:absolute;top:calc(50% - 150px);left:0;width:190px;height:110px;transform:translateX(-220px)}
+#spBird{transform-origin:60% 50%;position:absolute;top:calc(50% - 150px);left:0;width:190px;height:110px;transform:translateX(-220px)}
 #spBird .up{animation:flapA .24s steps(1) infinite}#spBird .down{animation:flapB .24s steps(1) infinite}
 .toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:var(--bg);
   padding:11px 18px;border-radius:99px;font-size:14px;transition:.25s;z-index:40;max-width:90vw;text-align:center;pointer-events:none}
@@ -215,12 +215,15 @@ function pix(rows, dy){ let o=""; rows.forEach((r,y)=>[...r].forEach((c,x)=>{ if
   const finish = () => { sp.classList.add("out"); setTimeout(() => sp.remove(), 500); };
   if (seen) { sp.remove(); return; }
   if (reduce) { text.style.clipPath = "none"; bird.style.display = "none"; setTimeout(finish, 1200); return; }
-  const W = innerWidth, from = -220, to = W + 40, dur = 1700, t0 = performance.now();
+  const W = innerWidth, from = -220, to = W + 40, dur = 2200, t0 = performance.now();
   sp.onclick = finish;
   (function step(now){
-    const k = Math.min(1, (now - t0) / dur), e = k < .5 ? 2*k*k : 1 - Math.pow(-2*k + 2, 2) / 2;
-    const x = from + (to - from) * e, y = Math.sin(k * Math.PI * 3) * 10;
-    bird.style.transform = `translate(${x}px,${y}px)`;
+    const k = Math.min(1, (now - t0) / dur), sec = (now - t0) / 1000;
+    const x = from + (to - from) * (k * .85 + .15 * (1 - Math.cos(k * Math.PI)) / 2);
+    const ph = sec * Math.PI * 2 * .75;            // 每 1.3 秒一個起伏
+    const y = Math.sin(ph) * 26;                   // 上下飄 26px
+    const tilt = Math.cos(ph) * 9;                 // 往上飄時抬頭、往下時低頭
+    bird.style.transform = `translate(${x}px,${y}px) rotate(${tilt}deg)`;
     const edge = Math.max(0, Math.min(W, x + 150));
     text.style.clipPath = `inset(0 ${W - edge}px 0 0)`;
     if (k < 1) requestAnimationFrame(step); else { text.style.clipPath = "none"; setTimeout(finish, 1000); }
