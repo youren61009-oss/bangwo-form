@@ -233,6 +233,7 @@ table.rk{width:100%;border-collapse:collapse;font-size:15px}
 .rk .medal{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;color:#fff;font-size:14px}
 .rk .m1{background:#f5b400}.rk .m2{background:#9aa5b1}.rk .m3{background:#c47a3a}
 .rk .empty-row td{text-align:center;color:var(--muted);padding:26px 6px;font-family:var(--body);font-size:14px}
+.legal{text-align:center;font-size:13px;color:var(--muted);margin:14px 0 0}.legal a{color:var(--pink);font-weight:700;display:inline-block;padding:6px 2px}
 .toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:var(--bg);
   padding:11px 18px;border-radius:99px;font-size:14px;transition:.25s;z-index:40;max-width:90vw;text-align:center;pointer-events:none}
 .toast.show{opacity:1;transform:translateX(-50%)}
@@ -355,6 +356,7 @@ function pix(rows, dy){ let o=""; rows.forEach((r,y)=>[...r].forEach((c,x)=>{ if
         <input id="f-aud" name="audience" maxlength="40" placeholder="例：18–22 歲大學生">
         <label for="f-code">完成碼</label>
         <input id="f-code" name="code" minlength="4" maxlength="20" required placeholder="自己訂，例如 CCU2026" style="text-transform:uppercase">
+        <div class="note" style="margin-bottom:6px">上架即表示你同意：問卷內容與蒐集到的資料由你自行負責，並遵守<a href="/terms.html">使用者條款</a>。</div>
         <div class="note">到 Google 表單「設定 → 簡報 → 確認訊息」貼上這組完成碼，填完的人才看得到，才能回來領點數。</div>
         <div style="height:18px"></div>
         <button class="btn full" type="submit" id="postBtn">上架問卷（15 點）</button>
@@ -388,6 +390,7 @@ function pix(rows, dy){ let o=""; rows.forEach((r,y)=>[...r].forEach((c,x)=>{ if
           <input id="f-email" type="email" name="email" required placeholder="你的 Email">
           <button class="btn ghost" type="submit" style="white-space:nowrap">寄登入信</button>
         </form>
+        <p class="legal">登入即表示你同意<a href="/terms.html">使用者條款</a>和<a href="/privacy.html">隱私權政策</a></p>
       </div>
       <div class="panel">
         <h2 class="sub" style="margin-top:0">怎麼玩</h2>
@@ -436,6 +439,7 @@ function pix(rows, dy){ let o=""; rows.forEach((r,y)=>[...r].forEach((c,x)=>{ if
       <button class="btn ghost full" id="logoutBtn">登出</button>
       <button class="btn ghost full" id="codeOpen" style="margin-top:10px">像素鳥語</button>
       <a class="btn ghost full" id="authorLink" href="https://www.instagram.com/chriscoco.amemiya/" target="_blank" rel="noopener noreferrer" style="margin-top:10px">作者資訊 ↗</a>
+      <p class="legal"><a href="/terms.html">使用者條款</a>・<a href="/privacy.html">隱私權政策</a></p>
     </div>
   </section>
 </main>
