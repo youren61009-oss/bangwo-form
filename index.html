@@ -328,7 +328,15 @@ const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),2600); }
 const safeUrl = u => (typeof u === "string" && u.startsWith("https://")) ? u : "#";
-const errMsg = e => (e && (e.message || e.error_description)) || "出了點問題，再試一次";
+const errMsg = e => {
+  const m = (e && (e.message || e.error_description)) || "";
+  const sec = m.match(/after (\d+) seconds/);
+  if (sec) return `登入信剛寄過了，${sec[1]} 秒後才能再寄，先去信箱找找看`;
+  if (/rate limit/i.test(m)) return "寄信太頻繁了，等一下再試";
+  if (/invalid.*email/i.test(m)) return "Email 格式不對";
+  if (/fetch|network/i.test(m)) return "網路好像斷了，再試一次";
+  return m || "出了點問題，再試一次";
+};
 const COST_POST = 15, COST_BOOST = 30, FREE_POINTS = 10;
 const LEVELS = ["高中","大學","其他"];
 const CATS = ["心理","教育","社會","商管行銷","健康醫療","科技資訊","生活休閒","其他"];
