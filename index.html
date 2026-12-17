@@ -192,6 +192,11 @@ nav button:not(.on) span{display:none}
 .rung button:disabled{opacity:.5}
 .prog{background:var(--bg);border-radius:16px;padding:12px 14px;margin:0 0 6px}
 .prog b{color:var(--pink)}
+.qbig{font-family:var(--round);font-size:44px;color:var(--pink);text-align:center;margin:4px 0}
+.stepper{display:flex;align-items:center;justify-content:center;gap:18px;margin:10px 0 4px}
+.stepper button{width:48px;height:48px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);font-size:24px;cursor:pointer}
+.stepper b{font-family:var(--round);font-weight:400;font-size:38px;min-width:64px;text-align:center}
+.qinfo{text-align:center;color:var(--muted);font-size:14px;margin:0 0 6px}
 .toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:var(--bg);
   padding:11px 18px;border-radius:99px;font-size:14px;transition:.25s;z-index:40;max-width:90vw;text-align:center;pointer-events:none}
 .toast.show{opacity:1;transform:translateX(-50%)}
@@ -277,7 +282,7 @@ function pix(rows, dy){ let o=""; rows.forEach((r,y)=>[...r].forEach((c,x)=>{ if
 
   <section id="tab-post" class="hide">
     <h1 class="title">丟出你的問卷</h1>
-    <p class="lead">上架一份問卷要 15 點。點數不夠？去滑別人的問卷，預估幾分鐘就拿幾點。</p>
+    <p class="lead">上架一份問卷要 15 點，先幫你收 10 份；之後每 1 點可以再收 10 份。點數不夠？去滑別人的問卷，預估幾分鐘就拿幾點。</p>
     <p id="postCost" class="lead" style="font-weight:700;color:var(--pink)"></p>
     <div class="panel">
       <form id="postForm">
@@ -423,6 +428,24 @@ function pix(rows, dy){ let o=""; rows.forEach((r,y)=>[...r].forEach((c,x)=>{ if
   </div>
 </div>
 
+<div id="quotaBg" class="sheet-bg" role="dialog" aria-modal="true" aria-labelledby="qTitle">
+  <div class="sheet">
+    <h2 id="qTitle">已收集 10 份！</h2>
+    <p id="qSurvey"></p>
+    <p class="qinfo">要繼續發放嗎？每 1 點可以再收 10 份</p>
+    <div class="stepper">
+      <button type="button" id="qMinus" aria-label="少一點">−</button>
+      <b id="qN">1</b>
+      <button type="button" id="qPlus" aria-label="多一點">＋</button>
+    </div>
+    <p class="qinfo" id="qCalc"></p>
+    <div class="row" style="margin-top:12px">
+      <button class="btn ghost" id="qNo" style="flex:1">先不用</button>
+      <button class="btn" id="qYes" style="flex:2">繼續發放</button>
+    </div>
+  </div>
+</div>
+
 <div id="match" class="match">
   <h2 class="r">配對成功！</h2>
   <div class="plus" id="mPlus">+0</div>
@@ -503,23 +526,25 @@ if (!DEMO) {
     submit(id, code){ return rpc("submit_completion",{ p_survey_id:id, p_code:code }); },
     setActive(id, on){ return rpc("set_survey_active",{ p_survey_id:id, p_active:on }); },
     boost(id){ return rpc("boost_survey",{ p_survey_id:id }); },
+    addQuota(id, n){ return rpc("add_quota",{ p_survey_id:id, p_points:n }); },
+    dismissQuota(id){ return rpc("dismiss_quota_notice",{ p_survey_id:id }); },
     saveProfile(name, school, age, gender){ return rpc("update_profile",{ p_name:name, p_school:school, p_age:age, p_gender:gender }); },
   };
 } else {
   $("#demoBar").classList.remove("hide");
   let mem = {};
-  const KEY = "bangwo-demo-v4";
+  const KEY = "bangwo-demo-v6";
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch { return mem.db || null; } };
   const save = db => { mem.db = db; try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {} };
   let db = load() || {
     me: null,
     users: { u1:{display_name:"雨晴",school:"中正大學",points:42,title_key:"t50"}, u2:{display_name:"阿哲",school:"成功大學",points:18,title_key:"gold",custom_title:"問卷之神"}, u3:{display_name:"小魚",school:"北一女中",points:9} },
     surveys: [
-      {id:1,owner_id:"u1",boosted_until:Date.now()+5e7,title:"童年飲食管教與成年情緒性進食",description:"發展心理學課程專題，匿名填答，約 4 分鐘。",url:"https://forms.gle/",minutes:4,audience:"18–22 歲大學生",level:"大學",category:"心理",target_count:120,responses_count:57,is_active:true,code:"EAT4",created_at:Date.now()-3e6},
-      {id:2,owner_id:"u2",title:"大學生通勤方式與睡眠品質",description:"統計學期末報告，拜託幫幫忙 🙏",url:"https://forms.gle/",minutes:3,audience:"不限",level:"大學",category:"生活休閒",target_count:80,responses_count:31,is_active:true,code:"SLEEP",created_at:Date.now()-6e6},
-      {id:3,owner_id:"u3",title:"高中生手機使用時間調查",description:"專題研究，高中生優先！",url:"https://forms.gle/",minutes:2,audience:"高中生",level:"高中",category:"科技資訊",target_count:60,responses_count:12,is_active:true,code:"PHONE",created_at:Date.now()-9e6},
-      {id:5,owner_id:"u2",title:"大學生打工經驗與消費習慣",description:"行銷學分組報告，10 分鐘左右，有點長但拜託了",url:"https://forms.gle/",minutes:10,audience:"有打工經驗",level:"大學",category:"商管行銷",target_count:100,responses_count:44,is_active:true,code:"WORK",created_at:Date.now()-12e6},
-      {id:6,owner_id:"u1",title:"高中生升學壓力與睡眠",description:"高三專題，給高中生填～",url:"https://forms.gle/",minutes:5,audience:"高中生",level:"高中",category:"教育",target_count:80,responses_count:20,is_active:true,code:"STUDY",created_at:Date.now()-15e6},
+      {id:1,owner_id:"u1",boosted_until:Date.now()+5e7,title:"童年飲食管教與成年情緒性進食",description:"發展心理學課程專題，匿名填答，約 4 分鐘。",url:"https://forms.gle/",minutes:4,audience:"18–22 歲大學生",level:"大學",category:"心理",target_count:120,responses_count:57,quota:999,is_active:true,code:"EAT4",created_at:Date.now()-3e6},
+      {id:2,owner_id:"u2",title:"大學生通勤方式與睡眠品質",description:"統計學期末報告，拜託幫幫忙 🙏",url:"https://forms.gle/",minutes:3,audience:"不限",level:"大學",category:"生活休閒",target_count:80,responses_count:31,quota:999,is_active:true,code:"SLEEP",created_at:Date.now()-6e6},
+      {id:3,owner_id:"u3",title:"高中生手機使用時間調查",description:"專題研究，高中生優先！",url:"https://forms.gle/",minutes:2,audience:"高中生",level:"高中",category:"科技資訊",target_count:60,responses_count:12,quota:999,is_active:true,code:"PHONE",created_at:Date.now()-9e6},
+      {id:5,owner_id:"u2",title:"大學生打工經驗與消費習慣",description:"行銷學分組報告，10 分鐘左右，有點長但拜託了",url:"https://forms.gle/",minutes:10,audience:"有打工經驗",level:"大學",category:"商管行銷",target_count:100,responses_count:44,quota:999,is_active:true,code:"WORK",created_at:Date.now()-12e6},
+      {id:6,owner_id:"u1",title:"高中生升學壓力與睡眠",description:"高三專題，給高中生填～",url:"https://forms.gle/",minutes:5,audience:"高中生",level:"高中",category:"教育",target_count:80,responses_count:20,quota:999,is_active:true,code:"STUDY",created_at:Date.now()-15e6},
     ],
     done: [], nextId: 7
   };
@@ -527,11 +552,13 @@ if (!DEMO) {
   api = {
     async user(){ return db.me ? { id:"me" } : null; },
     onAuth(cb){ listeners.push(cb); },
-    async google(){ db.me = true; db.users.me = db.users.me || {display_name:"試玩同學",school:"",points:10}; save(db); listeners.forEach(f=>f()); },
+    async google(){ db.me = true;
+      if (!db.users.me) { db.users.me = {display_name:"試玩同學",school:"",points:10};
+        db.surveys.push({id:db.nextId++,owner_id:"me",title:"（範例）我的期末問卷",description:"",url:"https://forms.gle/",minutes:3,audience:"不限",level:"大學",category:"心理",target_count:100,responses_count:10,quota:10,notice_seen_quota:0,is_active:true,code:"MINE",created_at:Date.now()}); } save(db); listeners.forEach(f=>f()); },
     async email(){ return api.google(); },
     async logout(){ db.me = null; save(db); listeners.forEach(f=>f()); },
     async feed(){
-      return db.surveys.filter(s => s.is_active && s.responses_count < s.target_count)
+      return db.surveys.filter(s => s.is_active && s.responses_count < s.target_count && s.responses_count < (s.quota||10))
         .map(s => ({...s, owner_name:db.users[s.owner_id].display_name, owner_school:db.users[s.owner_id].school,
           owner_title: titleText(db.users[s.owner_id]), owner_title_tier: titleTier(db.users[s.owner_id].title_key),
           boosted: (s.boosted_until||0) > Date.now(), done: db.done.includes(s.id), mine: db.me && s.owner_id==="me"}))
@@ -544,15 +571,22 @@ if (!DEMO) {
       if (db.surveys.filter(s=>s.owner_id==="me"&&s.is_active).length>=3) throw new Error("同時最多只能上架 3 份問卷");
       if (db.users.me.points < COST_POST) throw new Error(`上架要 ${COST_POST} 點，你目前只有 ${db.users.me.points} 點，先去幫別人填幾份吧`);
       db.users.me.points -= COST_POST;
-      db.surveys.push({id:db.nextId++,owner_id:"me",title:f.title,description:f.description,url:f.url,minutes:+f.minutes,audience:f.audience||"不限",level:f.level,category:f.category,target_count:+f.target,responses_count:0,is_active:true,code:f.code.trim().toUpperCase(),created_at:Date.now()});
+      db.surveys.push({id:db.nextId++,owner_id:"me",quota:10,notice_seen_quota:0,title:f.title,description:f.description,url:f.url,minutes:+f.minutes,audience:f.audience||"不限",level:f.level,category:f.category,target_count:+f.target,responses_count:0,is_active:true,code:f.code.trim().toUpperCase(),created_at:Date.now()});
       save(db);
     },
     async submit(id, code){
       const s = db.surveys.find(x=>x.id===id);
+      if (s.responses_count >= (s.quota||10)) throw new Error("這份問卷的份數額度剛好用完了，等發問的人加額度");
       if (code.trim().toUpperCase() !== s.code) return -1;
       db.users.me.points += s.minutes; s.responses_count++; db.done.push(id); save(db); return s.minutes;
     },
     async setActive(id, on){ db.surveys.find(x=>x.id===id).is_active = on; save(db); },
+    async addQuota(id, n){
+      if (!(n>=1 && n<=10)) throw new Error("一次可以加 1 到 10 點");
+      if (db.users.me.points < n) throw new Error(`點數不夠，你目前只有 ${db.users.me.points} 點`);
+      const s = db.surveys.find(x=>x.id===id); db.users.me.points -= n; s.quota = (s.quota||10) + n*10; s.notice_seen_quota = s.quota; save(db); return s.quota;
+    },
+    async dismissQuota(id){ const s = db.surveys.find(x=>x.id===id); s.notice_seen_quota = s.quota||10; save(db); },
     async boost(id){
       const s = db.surveys.find(x=>x.id===id);
       if (!s.is_active) throw new Error("先重新上架才能加速");
@@ -775,10 +809,15 @@ async function renderMe(){
     const t = el("div");
     const bu = s.boosted_until ? new Date(s.boosted_until).getTime() : 0;
     const boosting = s.is_active && bu > Date.now();
-    const status = !s.is_active ? "已下架" : s.responses_count >= s.target_count ? "已收滿" : boosting ? `加速中，到 ${new Date(bu).toLocaleString("zh-TW",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}` : "曝光中";
-    t.append(el("h3",null,s.title), el("p",null,`${status}・${s.responses_count}/${s.target_count} 份`));
+    const full = s.is_active && s.responses_count >= (s.quota||10) && s.responses_count < s.target_count;
+    const status = !s.is_active ? "已下架" : s.responses_count >= s.target_count ? "已收滿" : full ? "額度用完，暫停中" : boosting ? `加速中，到 ${new Date(bu).toLocaleString("zh-TW",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}` : "曝光中";
+    t.append(el("h3",null,s.title), el("p",null,`${status}・已收 ${s.responses_count} 份・額度 ${s.quota||10} 份`));
     const col = el("div","mine-btns");
-    if (s.is_active && s.responses_count < s.target_count) {
+    if (full) {
+      const qb = el("button","up","加額度");
+      qb.onclick = () => openQuota(s);
+      col.append(qb);
+    } else if (s.is_active && s.responses_count < s.target_count) {
       const up = el("button","up", boosting ? "再加速 30 點" : "加速 30 點");
       up.onclick = async () => {
         if (prof.points < COST_BOOST) { toast(`加速曝光要 ${COST_BOOST} 點，你目前只有 ${prof.points} 點`); return; }
@@ -794,6 +833,40 @@ async function renderMe(){
     return r;
   }));
 }
+
+// ======== 份數額度通知 ========
+let qList = [], qCur = null, qN = 1;
+async function checkQuota(){
+  if (!me) return;
+  let mine = []; try { mine = await api.mySurveys(me.id); } catch { return; }
+  qList = mine.filter(s => s.is_active && s.responses_count >= (s.quota||10) && (s.notice_seen_quota||0) < (s.quota||10) && s.responses_count < s.target_count);
+  nextQuota();
+}
+function nextQuota(){
+  qCur = qList.shift();
+  if (!qCur) { $("#quotaBg").classList.remove("show"); return; }
+  qN = 1;
+  $("#qTitle").textContent = `已收集 ${qCur.responses_count} 份！`;
+  $("#qSurvey").textContent = `「${qCur.title}」的額度用完了，暫時不會出現在別人的卡片裡`;
+  drawQ(); $("#quotaBg").classList.add("show");
+}
+function drawQ(){
+  const pts = prof ? prof.points : 0;
+  $("#qN").textContent = qN;
+  $("#qCalc").textContent = `花 ${qN} 點，再收 ${qN*10} 份（你目前有 ${pts} 點）`;
+  $("#qYes").disabled = pts < qN;
+  $("#qYes").textContent = pts < qN ? "點數不夠" : `花 ${qN} 點繼續發放`;
+  $("#qMinus").disabled = qN <= 1; $("#qPlus").disabled = qN >= 10;
+}
+$("#qMinus").onclick = () => { qN = Math.max(1, qN-1); drawQ(); };
+$("#qPlus").onclick = () => { qN = Math.min(10, qN+1); drawQ(); };
+$("#qNo").onclick = async () => { try { await api.dismissQuota(qCur.id); } catch {} toast("好，之後可以在「我的」幫它加額度"); nextQuota(); if (tab==="me") renderMe(); };
+$("#qYes").onclick = async () => {
+  $("#qYes").disabled = true;
+  try { await api.addQuota(qCur.id, qN); toast(`已加 ${qN*10} 份額度，問卷重新上架了`); await refreshMe(); nextQuota(); if (tab==="me") renderMe(); }
+  catch (e) { toast(errMsg(e)); drawQ(); }
+};
+function openQuota(s){ qList = []; qCur = null; qList.push(s); nextQuota(); }
 
 // ======== 稱號天梯 ========
 function drawLadder(){
@@ -867,9 +940,10 @@ $("#postForm").onsubmit = async ev => {
   btn.disabled = false;
 };
 
-api.onAuth(async () => { await refreshMe(); if (tab === "me") renderMe(); else if (tab === "feed") loadFeed(); });
+api.onAuth(async () => { await refreshMe(); checkQuota(); if (tab === "me") renderMe(); else if (tab === "feed") loadFeed(); });
 await refreshMe();
 loadFeed();
+checkQuota();
 </script>
 </body>
 </html>

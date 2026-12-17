@@ -214,3 +214,7 @@ alter table public.surveys
 -- ========== 第五版：個人資料加年齡、性別（已套用為 migration「profile_age_gender」）==========
 -- profiles 新增 age（10–99，選填）、gender（男／女／非二元／其他／不想說，選填）
 -- 新增 update_profile(p_name, p_school, p_age, p_gender)；年齡性別只有本人讀得到，不會出現在 get_feed2
+
+-- ========== 第六版：份數額度（已套用為 migration「response_quota」）==========
+-- surveys 新增 quota（預設 10）、notice_seen_quota；收滿額度就不出現在 get_feed2、也不能再兌換完成碼
+-- add_quota(p_survey_id, p_points 1–10)：每 1 點 +10 份額度；dismiss_quota_notice() 記錄發布者選了「先不用」
