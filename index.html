@@ -234,6 +234,7 @@ table.rk{width:100%;border-collapse:collapse;font-size:15px}
 .rk .m1{background:#f5b400}.rk .m2{background:#9aa5b1}.rk .m3{background:#c47a3a}
 .rk .empty-row td{text-align:center;color:var(--muted);padding:26px 6px;font-family:var(--body);font-size:14px}
 .legal{text-align:center;font-size:13px;color:var(--muted);margin:14px 0 0}.legal a{color:var(--pink);font-weight:700;display:inline-block;padding:6px 2px}
+.promo{display:inline-block;background:#ffca28;color:#311b92;font-weight:700;font-size:12.5px;padding:2px 9px;border-radius:99px;margin-right:6px;vertical-align:1px}
 .toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:var(--bg);
   padding:11px 18px;border-radius:99px;font-size:14px;transition:.25s;z-index:40;max-width:90vw;text-align:center;pointer-events:none}
 .toast.show{opacity:1;transform:translateX(-50%)}
@@ -319,7 +320,7 @@ function pix(rows, dy){ let o=""; rows.forEach((r,y)=>[...r].forEach((c,x)=>{ if
 
   <section id="tab-post" class="hide">
     <h1 class="title">丟出你的問卷</h1>
-    <p class="lead">上架一份問卷要 15 點，先幫你收 10 份；之後每 1 點可以再收 10 份。點數不夠？去滑別人的問卷，預估幾分鐘就拿幾點。</p>
+    <p class="lead"><span class="promo">新開張限定</span>上架一份問卷只要 <s>15</s> 10 點，先幫你收 10 份；之後每 1 點可以再收 10 份。點數不夠？去滑別人的問卷，預估幾分鐘就拿幾點。</p>
     <p id="postCost" class="lead" style="font-weight:700;color:var(--pink)"></p>
     <div class="panel">
       <form id="postForm">
@@ -359,7 +360,7 @@ function pix(rows, dy){ let o=""; rows.forEach((r,y)=>[...r].forEach((c,x)=>{ if
         <div class="note" style="margin-bottom:6px">上架即表示你同意：問卷內容與蒐集到的資料由你自行負責，並遵守<a href="/terms.html">使用者條款</a>。</div>
         <div class="note">到 Google 表單「設定 → 簡報 → 確認訊息」貼上這組完成碼，填完的人才看得到，才能回來領點數。</div>
         <div style="height:18px"></div>
-        <button class="btn full" type="submit" id="postBtn">上架問卷（15 點）</button>
+        <button class="btn full" type="submit" id="postBtn">上架問卷（10 點）</button>
       </form>
     </div>
   </section>
@@ -382,7 +383,7 @@ function pix(rows, dy){ let o=""; rows.forEach((r,y)=>[...r].forEach((c,x)=>{ if
   <section id="tab-me" class="hide">
     <div id="meOut">
       <h1 class="title">找到願意填你問卷的人</h1>
-      <p class="lead">登入就免費送 10 點，再幫別人填幾份就能上架你的問卷。</p>
+      <p class="lead">登入就免費送 10 點，新開張限定，馬上就能上架一份問卷。</p>
       <div class="panel">
         <button class="btn full" id="googleBtn">用 Google 帳號登入</button>
         <div class="or">或用 Email</div>
@@ -397,7 +398,7 @@ function pix(rows, dy){ let o=""; rows.forEach((r,y)=>[...r].forEach((c,x)=>{ if
         <ol class="steps">
           <li>往右滑，打開別人的表單，填完最後一頁會看到完成碼</li>
           <li>回來輸入完成碼，配對成功，預估幾分鐘就拿幾點</li>
-          <li>存到 15 點就能上架你的問卷</li>
+          <li>新開張限定：只要 10 點就能上架你的問卷，登入送的點數馬上就能用</li>
           <li>想要更多人填？花 30 點加速曝光，24 小時排在最前面</li>
         </ol>
       </div>
@@ -565,7 +566,9 @@ const errMsg = e => {
   if (/fetch|network/i.test(m)) return "網路好像斷了，再試一次";
   return m || "出了點問題，再試一次";
 };
-const COST_POST = 15, COST_BOOST = 30, FREE_POINTS = 10;
+const COST_POST = 10;  // 新開張限定（原價 15）
+const COST_POST_ORIG = 15;
+const COST_BOOST = 30, FREE_POINTS = 10;
 const TITLES = [
   { key:"t1",   need:1,   name:"差我一份" },
   { key:"t10",  need:10,  name:"小組報告的浮木" },

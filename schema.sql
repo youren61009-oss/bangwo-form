@@ -227,3 +227,6 @@ alter table public.surveys
 -- ========== 第八版：排行榜（migration「leaderboards」）==========
 -- profiles 新增 pet_taps；add_pet_taps(n) 一次最多記 40 下，且要有寵物小紫才會記
 -- get_leaderboard('filled'|'collected'|'taps')：前 50 名加上自己那一列，同分同名次
+
+-- ========== 新開張限定：上架費用 15 → 10（migration「promo_post_cost_10」）==========
+-- 費用集中在 post_cost()，要改回 15 只要改這個函式，前端改 index.html 的 COST_POST
