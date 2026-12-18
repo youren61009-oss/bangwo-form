@@ -116,6 +116,7 @@ nav button:not(.on) span{display:none}
 .mine h3{margin:0;font-size:16px;line-height:1.3}
 .mine p{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
 .mine-btns{margin-left:auto;flex:none;display:flex;flex-direction:column;gap:6px}
+.mine button.rep{border-color:transparent;color:var(--muted);font-weight:400;text-decoration:underline;min-height:32px;padding:4px 6px}
 .mine button.up{background:var(--grad);color:#fff;border-color:transparent}
 .mine button{border:1.5px solid var(--line);background:none;border-radius:99px;padding:8px 12px;font-size:13px;font-weight:700;cursor:pointer;min-height:40px}
 .steps{list-style:none;padding:0;margin:0;counter-reset:s}
@@ -363,10 +364,10 @@ function pix(rows, dy){ let o=""; rows.forEach((r,y)=>[...r].forEach((c,x)=>{ if
         </div>
         <label for="f-aud">詳細條件 <span class="note">（選填）</span></label>
         <input id="f-aud" name="audience" maxlength="40" placeholder="例：18–22 歲大學生">
-        <label for="f-code">完成碼</label>
-        <input id="f-code" name="code" minlength="4" maxlength="20" required placeholder="自己訂，例如 CCU2026" style="text-transform:uppercase">
+        <label for="f-code">完成碼 <span class="note">（選填，不填就用計時驗證）</span></label>
+        <input id="f-code" name="code" maxlength="20" placeholder="可以留空" style="text-transform:uppercase">
         <div class="note" style="margin-bottom:6px">上架即表示你同意：問卷內容與蒐集到的資料由你自行負責，並遵守<a href="/terms.html">使用者條款</a>。</div>
-        <div class="note">到 Google 表單「設定 → 簡報 → 確認訊息」貼上這組完成碼，填完的人才看得到，才能回來領點數。</div>
+        <div class="note">不用改你的 Google 表單。網站會計算填的人花了多少時間，太快就領不到點。想更嚴格的話再設完成碼，並貼到表單「設定 → 簡報 → 確認訊息」。</div>
         <div style="height:18px"></div>
         <button class="btn full" type="submit" id="postBtn">上架問卷（10 點）</button>
       </form>
@@ -404,8 +405,8 @@ function pix(rows, dy){ let o=""; rows.forEach((r,y)=>[...r].forEach((c,x)=>{ if
       <div class="panel">
         <h2 class="sub" style="margin-top:0">怎麼玩</h2>
         <ol class="steps">
-          <li>往右滑，打開別人的表單，填完最後一頁會看到完成碼</li>
-          <li>回來輸入完成碼，配對成功，預估幾分鐘就拿幾點</li>
+          <li>往右滑，打開別人的表單，認真填完</li>
+          <li>回來按「我填完了」，配對成功，預估幾分鐘就拿幾點</li>
           <li>早鳥限定：只要 10 點就能上架你的問卷，登入送的點數馬上就能用</li>
           <li>想要更多人填？花 30 點加速曝光，24 小時排在最前面</li>
         </ol>
@@ -466,9 +467,10 @@ function pix(rows, dy){ let o=""; rows.forEach((r,y)=>[...r].forEach((c,x)=>{ if
     <p id="shSub">填完最後一頁會出現完成碼，回來這裡輸入</p>
     <a id="shOpen" class="btn full" target="_blank" rel="noopener noreferrer">打開表單 ↗</a>
     <form id="codeForm" class="row">
-      <input id="f-code-claim" maxlength="20" placeholder="完成碼" autocomplete="off" required>
-      <button class="btn" type="submit">領點數</button>
+      <input id="f-code-claim" maxlength="20" placeholder="完成碼" autocomplete="off" aria-label="完成碼">
+      <button class="btn" type="submit" id="claimBtn">領點數</button>
     </form>
+    <p class="qinfo" id="fillTimer" style="margin-top:10px"></p>
     <button class="btn ghost full" id="shClose" style="margin-top:10px">晚點再說</button>
   </div>
 </div>
@@ -516,6 +518,21 @@ function pix(rows, dy){ let o=""; rows.forEach((r,y)=>[...r].forEach((c,x)=>{ if
   </div>
 </div>
 <div id="fx" aria-hidden="true"></div>
+
+<div id="repBg" class="sheet-bg" role="dialog" aria-modal="true" aria-labelledby="repTitle">
+  <div class="sheet">
+    <h2 id="repTitle">份數對不上？</h2>
+    <p id="repSub"></p>
+    <form id="repForm">
+      <label for="f-actual">你的 Google 表單實際收到幾份？</label>
+      <input id="f-actual" type="number" inputmode="numeric" min="0" max="5000" required placeholder="看表單的「回覆」分頁">
+      <div class="row" style="margin-top:14px">
+        <button class="btn ghost" type="button" id="repClose" style="flex:1">取消</button>
+        <button class="btn" type="submit" style="flex:2">回報</button>
+      </div>
+    </form>
+  </div>
+</div>
 
 <div id="quotaBg" class="sheet-bg" role="dialog" aria-modal="true" aria-labelledby="qTitle">
   <div class="sheet">
@@ -592,6 +609,7 @@ const TITLES = [
 const titleTier = k => (k==="silver"||k==="gold"||k==="diamond") ? k : "normal";
 const titleText = p => { const t = TITLES.find(x=>x.key===p?.title_key); return !t ? null : t.custom ? p.custom_title : t.name; };
 function titleChip(text, tier){ const c = el("span","ttl " + (tier||"normal"), text); return c; }
+const minSec = m => Math.max(45, Math.floor(m * 60 * 0.4));
 const LEVELS = ["高中","大學","其他"];
 const CATS = ["心理","教育","社會","商管行銷","健康醫療","科技資訊","生活休閒","其他"];
 const LENS = [["短","3 分鐘內",m=>m<=3],["中","4–8 分鐘",m=>m>=4&&m<=8],["長","8 分鐘以上",m=>m>8]];
@@ -616,7 +634,9 @@ if (!DEMO) {
     async mySurveys(uid){ const { data, error } = await sb.from("surveys").select("*").eq("owner_id", uid).order("created_at",{ascending:false}); if (error) throw error; return data; },
     async myDoneCount(uid){ const { count, error } = await sb.from("completions").select("id",{count:"exact",head:true}).eq("user_id", uid); if (error) throw error; return count || 0; },
     create(f){ return rpc("create_survey",{ p_title:f.title, p_description:f.description, p_url:f.url, p_minutes:+f.minutes, p_audience:f.audience, p_target:+f.target, p_code:f.code, p_level:f.level, p_category:f.category }); },
-    submit(id, code){ return rpc("submit_completion",{ p_survey_id:id, p_code:code }); },
+    startFill(id){ return rpc("start_fill",{ p_survey_id:id }); },
+    claim(id, code){ return rpc("claim_fill",{ p_survey_id:id, p_code:code || null }); },
+    reportMismatch(id, actual){ return rpc("report_mismatch",{ p_survey_id:id, p_actual:actual }); },
     setActive(id, on){ return rpc("set_survey_active",{ p_survey_id:id, p_active:on }); },
     boost(id){ return rpc("boost_survey",{ p_survey_id:id }); },
     board(kind){ return rpc("get_leaderboard",{ p_kind:kind }); },
@@ -629,7 +649,7 @@ if (!DEMO) {
 } else {
   $("#demoBar").classList.remove("hide");
   let mem = {};
-  const KEY = "bangwo-demo-v6";
+  const KEY = "bangwo-demo-v7";
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch { return mem.db || null; } };
   const save = db => { mem.db = db; try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {} };
   let db = load() || {
@@ -640,9 +660,10 @@ if (!DEMO) {
       {id:2,owner_id:"u2",title:"大學生通勤方式與睡眠品質",description:"統計學期末報告，拜託幫幫忙 🙏",url:"https://forms.gle/",minutes:3,audience:"不限",level:"大學",category:"生活休閒",target_count:80,responses_count:31,quota:999,is_active:true,code:"SLEEP",created_at:Date.now()-6e6},
       {id:3,owner_id:"u3",title:"高中生手機使用時間調查",description:"專題研究，高中生優先！",url:"https://forms.gle/",minutes:2,audience:"高中生",level:"高中",category:"科技資訊",target_count:60,responses_count:12,quota:999,is_active:true,code:"PHONE",created_at:Date.now()-9e6},
       {id:5,owner_id:"u2",title:"大學生打工經驗與消費習慣",description:"行銷學分組報告，10 分鐘左右，有點長但拜託了",url:"https://forms.gle/",minutes:10,audience:"有打工經驗",level:"大學",category:"商管行銷",target_count:100,responses_count:44,quota:999,is_active:true,code:"WORK",created_at:Date.now()-12e6},
+      {id:7,owner_id:"u3",title:"大學生早餐習慣小調查",description:"超短！不用完成碼，填完按「我填完了」就好",url:"https://forms.gle/",minutes:1,audience:"不限",level:"大學",category:"生活休閒",target_count:50,responses_count:3,quota:999,is_active:true,code:"",created_at:Date.now()-1e6},
       {id:6,owner_id:"u1",title:"高中生升學壓力與睡眠",description:"高三專題，給高中生填～",url:"https://forms.gle/",minutes:5,audience:"高中生",level:"高中",category:"教育",target_count:80,responses_count:20,quota:999,is_active:true,code:"STUDY",created_at:Date.now()-15e6},
     ],
-    done: [], nextId: 7
+    done: [], nextId: 8
   };
   const listeners = [];
   api = {
@@ -657,7 +678,7 @@ if (!DEMO) {
       return db.surveys.filter(s => s.is_active && s.responses_count < s.target_count && s.responses_count < (s.quota||10))
         .map(s => ({...s, owner_name:db.users[s.owner_id].display_name, owner_school:db.users[s.owner_id].school,
           owner_title: titleText(db.users[s.owner_id]), owner_title_tier: titleTier(db.users[s.owner_id].title_key),
-          boosted: (s.boosted_until||0) > Date.now(), done: db.done.includes(s.id), mine: db.me && s.owner_id==="me"}))
+          has_code: !!s.code, min_seconds: minSec(s.minutes), boosted: (s.boosted_until||0) > Date.now(), done: db.done.includes(s.id), mine: db.me && s.owner_id==="me"}))
         .sort((a,b)=> (b.boosted - a.boosted) || b.created_at - a.created_at);
     },
     async profile(){ return {...db.users.me, id:"me"}; },
@@ -667,15 +688,21 @@ if (!DEMO) {
       if (db.surveys.filter(s=>s.owner_id==="me"&&s.is_active).length>=3) throw new Error("同時最多只能上架 3 份問卷");
       if (db.users.me.points < COST_POST) throw new Error(`上架要 ${COST_POST} 點，你目前只有 ${db.users.me.points} 點，先去幫別人填幾份吧`);
       db.users.me.points -= COST_POST;
-      db.surveys.push({id:db.nextId++,owner_id:"me",quota:10,notice_seen_quota:0,title:f.title,description:f.description,url:f.url,minutes:+f.minutes,audience:f.audience||"不限",level:f.level,category:f.category,target_count:+f.target,responses_count:0,is_active:true,code:f.code.trim().toUpperCase(),created_at:Date.now()});
+      db.surveys.push({id:db.nextId++,owner_id:"me",quota:10,notice_seen_quota:0,title:f.title,description:f.description,url:f.url,minutes:+f.minutes,audience:f.audience||"不限",level:f.level,category:f.category,target_count:+f.target,responses_count:0,is_active:true,code:(f.code||"").trim().toUpperCase(),created_at:Date.now()});
       save(db);
     },
-    async submit(id, code){
+    async startFill(id){ const o = db.opens || (db.opens = {}); if (!o[id]) { o[id] = Date.now(); save(db); } return minSec(db.surveys.find(x=>x.id===id).minutes); },
+    async claim(id, code){
       const s = db.surveys.find(x=>x.id===id);
       if (s.responses_count >= (s.quota||10)) throw new Error("這份問卷的份數額度剛好用完了，等發問的人加額度");
-      if (code.trim().toUpperCase() !== s.code) return -1;
-      db.users.me.points += s.minutes; s.responses_count++; db.done.push(id); save(db); return s.minutes;
+      if (s.code) { if ((code||"").trim().toUpperCase() !== s.code) return { ok:false, reason:"wrong_code" }; }
+      else {
+        const t = (db.opens||{})[id]; if (!t) return { ok:false, reason:"not_opened" };
+        const w = Math.floor((Date.now()-t)/1000), need = minSec(s.minutes); if (w < need) return { ok:false, reason:"too_fast", wait: need-w };
+      }
+      db.users.me.points += s.minutes; s.responses_count++; db.done.push(id); save(db); return { ok:true, points:s.minutes };
     },
+    async reportMismatch(id, actual){ (db.reports || (db.reports = [])).push({ id, actual, at:Date.now() }); save(db); },
     async setActive(id, on){ db.surveys.find(x=>x.id===id).is_active = on; save(db); },
     async board(kind){
       const me = db.users.me; const rows = [
@@ -876,25 +903,55 @@ $("#undoBtn").onclick = () => {
 };
 
 // ======== 填寫面板與配對 ========
+let openedAt = {}, timerH = null;
 function openSheet(s){
   current = s;
   $("#shTitle").textContent = s.title;
-  $("#shSub").textContent = me ? `填完最後一頁會出現完成碼，輸入就能拿 ${s.minutes} 點` : "先登入，填完才領得到點數喔";
+  $("#shSub").textContent = !me ? "先登入，填完才領得到點數喔"
+    : s.has_code ? `填完最後一頁會出現完成碼，輸入就能拿 ${s.minutes} 點`
+    : `打開表單認真填完，回來按「我填完了」就能拿 ${s.minutes} 點`;
   $("#shOpen").href = safeUrl(s.url);
   $("#codeForm").classList.toggle("hide", !me);
+  $("#f-code-claim").classList.toggle("hide", !s.has_code);
+  $("#f-code-claim").required = !!s.has_code;
   $("#f-code-claim").value = "";
+  $("#claimBtn").textContent = s.has_code ? "領點數" : "我填完了";
+  $("#claimBtn").style.flex = s.has_code ? "" : "1";
+  tickTimer();
   $("#sheetBg").classList.add("show");
 }
-function closeSheet(){ $("#sheetBg").classList.remove("show"); }
+function tickTimer(){
+  clearInterval(timerH);
+  const t = $("#fillTimer"), s = current;
+  if (!me || !s || s.has_code) { t.textContent = ""; return; }
+  const draw = () => {
+    const st = openedAt[s.id];
+    if (!st) { t.textContent = `先按「打開表單」，大約要花 ${Math.ceil(s.min_seconds/60)} 分鐘以上`; return; }
+    const left = Math.max(0, s.min_seconds - Math.floor((Date.now() - st) / 1000));
+    t.textContent = left > 0 ? `認真填喔，太快按會領不到點（還要大約 ${left} 秒）` : "填完了嗎？按「我填完了」領點數";
+    if (!left) clearInterval(timerH);
+  };
+  draw(); timerH = setInterval(draw, 1000);
+}
+$("#shOpen").addEventListener("click", async () => {
+  if (!me || !current) return;
+  const s = current;
+  if (!openedAt[s.id]) openedAt[s.id] = Date.now();
+  tickTimer();
+  try { await api.startFill(s.id); } catch {}
+});
+function closeSheet(){ $("#sheetBg").classList.remove("show"); clearInterval(timerH); }
 $("#shClose").onclick = () => { if (current) { skipped.push(current.id); } closeSheet(); };
 $("#sheetBg").onclick = e => { if (e.target.id === "sheetBg") $("#shClose").click(); };
 $("#codeForm").onsubmit = async ev => {
   ev.preventDefault();
   const btn = ev.target.querySelector("button"); btn.disabled = true;
   try {
-    const got = await api.submit(current.id, $("#f-code-claim").value);
-    if (got === -1) { toast("完成碼不對，輸錯 5 次就不能領這份了"); $("#f-code-claim").select(); }
-    else { closeSheet(); showMatch(got); await refreshMe(); }
+    const r = await api.claim(current.id, $("#f-code-claim").value);
+    if (r.ok) { closeSheet(); showMatch(r.points); await refreshMe(); }
+    else if (r.reason === "wrong_code") { toast("完成碼不對，輸錯 5 次就不能領這份了"); $("#f-code-claim").select(); }
+    else if (r.reason === "not_opened") toast("要先按「打開表單」去填喔");
+    else if (r.reason === "too_fast") toast(`太快了吧！認真填完再來，還要大約 ${r.wait} 秒`);
   } catch (e) { toast(errMsg(e)); }
   btn.disabled = false;
 };
@@ -951,6 +1008,7 @@ async function renderMe(){
     const b = el("button",null, s.is_active ? "下架" : "上架");
     b.onclick = async () => { try { await api.setActive(s.id, !s.is_active); renderMe(); } catch (e) { toast(errMsg(e)); } };
     col.append(b);
+    if (s.responses_count > 0) { const rp = el("button","rep","份數對不上"); rp.onclick = () => openReport(s); col.append(rp); }
     r.append(th, t, col);
     return r;
   }));
@@ -1172,6 +1230,16 @@ function showMailBird(n){
 }
 $("#mailBird").onclick = () => { $("#mailBg").classList.remove("show"); nextQuota(); };
 function openQuota(s){ qList = []; qCur = null; qList.push(s); nextQuota(); }
+
+// ======== 份數對不上回報 ========
+let repCur = null;
+function openReport(s){ repCur = s; $("#repSub").textContent = `網站上「${s.title}」顯示有 ${s.responses_count} 個人說填完了。如果表單實際收到的比較少，回報給我們查看是誰在偷懶。`; $("#f-actual").value = ""; $("#repBg").classList.add("show"); }
+$("#repClose").onclick = () => $("#repBg").classList.remove("show");
+$("#repForm").onsubmit = async ev => {
+  ev.preventDefault();
+  try { await api.reportMismatch(repCur.id, parseInt($("#f-actual").value, 10)); $("#repBg").classList.remove("show"); toast("收到了，我們會去查看"); }
+  catch (e) { toast(errMsg(e)); }
+};
 
 // ======== 稱號天梯 ========
 function drawLadder(){

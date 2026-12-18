@@ -230,3 +230,10 @@ alter table public.surveys
 
 -- ========== 新開張限定：上架費用 15 → 10（migration「promo_post_cost_10」）==========
 -- 費用集中在 post_cost()，要改回 15 只要改這個函式，前端改 index.html 的 COST_POST
+
+-- ========== 計時驗證（migration「timed_claims」）==========
+-- 完成碼改成選填；沒設完成碼的問卷用計時驗證：
+--   start_fill() 記下第一次打開表單的時間；claim_fill() 要過 min_fill_seconds（預估分鐘 40%，至少 45 秒）才給點
+--   每人一小時最多領 20 份
+-- report_mismatch()：發布人回報表單實際收到的份數，存在 survey_reports 給管理員查看
+-- 舊的 submit_completion 仍保留，但網站已改用 claim_fill
